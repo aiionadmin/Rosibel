@@ -39,6 +39,23 @@ export async function revogarConsentimentoAction(id: string) {
   revalidatePath("/auth/app/juridico");
 }
 
+/** Soft-delete LGPD: anonimiza titular e marca EXCLUIDO (retenção legal do registro). */
+export async function executarExclusaoLgpdAction(id: string) {
+  const session = await requireSession();
+  if (!canAccess(session.perfil, "juridico")) throw new Error("FORBIDDEN");
+  await prisma.consentimentoLgpd.updateMany({
+    where: { id, empresaId: session.empresaId, status: "EXCLUSAO_SOLICITADA" },
+    data: {
+      status: "EXCLUIDO",
+      titularNome: "[anonimizado]",
+      titularDoc: null,
+      observacoes: "Exclusão executada in-app; retenção do registro de consentimento por obrigação legal.",
+      revogadoEm: new Date(),
+    },
+  });
+  revalidatePath("/auth/app/juridico");
+}
+
 export async function createProcessoAction(formData: FormData) {
   const session = await requireSession();
   if (!canAccess(session.perfil, "juridico")) throw new Error("FORBIDDEN");

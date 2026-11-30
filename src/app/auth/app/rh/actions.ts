@@ -60,3 +60,19 @@ export async function updateAsoFeriasAction(formData: FormData) {
   });
   revalidatePath("/auth/app/rh");
 }
+
+export async function ajustarBonusOnusAction(formData: FormData) {
+  const session = await requireSession();
+  if (!canSeeRh(session.perfil)) throw new Error("FORBIDDEN");
+  const id = String(formData.get("funcionarioId") || "");
+  const delta = Number(formData.get("delta") || 0);
+  const func = await prisma.funcionario.findFirst({
+    where: { id, empresaId: session.empresaId },
+  });
+  if (!func) throw new Error("NOT_FOUND");
+  await prisma.funcionario.update({
+    where: { id },
+    data: { bonusOnus: (func.bonusOnus || 0) + delta },
+  });
+  revalidatePath("/auth/app/rh");
+}

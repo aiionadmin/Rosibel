@@ -2,7 +2,12 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { canAccess } from "@/lib/rbac";
-import { aprovarPlanoAction, otimizarNfpAction, otimizarPlanoAction } from "./actions";
+import {
+  aprovarPlanoAction,
+  otimizarNfpAction,
+  otimizarNfpGeometricoAction,
+  otimizarPlanoAction,
+} from "./actions";
 import { PlanoMesa } from "@/components/plano/PlanoMesa";
 
 type PlanoDados = {
@@ -21,6 +26,7 @@ type PlanoDados = {
   defects?: { x: number; y: number; w: number; h: number }[];
   grainAxis?: "x" | "y" | "none";
   algoritmo?: string;
+  mmExport?: string;
 };
 
 export default async function PlanoCortePage() {
@@ -56,16 +62,31 @@ export default async function PlanoCortePage() {
 
       <form action={otimizarNfpAction} className="rp-card grid gap-2 p-4 sm:grid-cols-4">
         <h2 className="font-display text-lg font-black uppercase sm:col-span-4">
-          Formas livres NFP starter
+          Formas livres (grid bottom-left)
         </h2>
         <p className="text-xs text-[var(--muted)] sm:col-span-4">
-          Bottom-left + colisão poligonal (L + retângulos). NFP geométrico completo / milímetros CNC: TODO.
+          Colisão poligonal em grade. Bom para demo rápida.
         </p>
         <input className="rp-input" name="nome" defaultValue="Plano NFP starter" placeholder="Nome" />
         <input className="rp-input" name="sheetW" type="number" defaultValue={320} />
         <input className="rp-input" name="sheetH" type="number" defaultValue={200} />
         <button className="rp-btn rp-btn-primary" type="submit">
-          Gerar NFP
+          Gerar NFP grid
+        </button>
+      </form>
+
+      <form action={otimizarNfpGeometricoAction} className="rp-card grid gap-2 p-4 sm:grid-cols-4">
+        <h2 className="font-display text-lg font-black uppercase sm:col-span-4">
+          NFP Minkowski (convex approx) + export mm
+        </h2>
+        <p className="text-xs text-[var(--muted)] sm:col-span-4">
+          Soma de Minkowski no hull convexo + validação poligonal. NFP côncavo exato industrial: evolução.
+        </p>
+        <input className="rp-input" name="nome" defaultValue="Plano NFP Minkowski" />
+        <input className="rp-input" name="sheetW" type="number" defaultValue={320} />
+        <input className="rp-input" name="sheetH" type="number" defaultValue={200} />
+        <button className="rp-btn rp-btn-primary" type="submit">
+          Gerar NFP geométrico
         </button>
       </form>
 
@@ -117,8 +138,13 @@ export default async function PlanoCortePage() {
             {dados?.unplaced?.length ? (
               <p className="mt-2 text-xs text-red-300">Sem encaixe: {dados.unplaced.join(", ")}</p>
             ) : null}
+            {dados?.mmExport ? (
+              <pre className="mt-3 max-h-40 overflow-auto rounded border border-white/10 bg-black/30 p-3 font-mono text-[0.65rem] text-[var(--muted)]">
+                {dados.mmExport}
+              </pre>
+            ) : null}
             <p className="mt-2 text-xs text-[var(--muted)]">
-              Vermelho = sobre defeito. NFP matemático completo ainda é evolução futura.
+              Vermelho = sobre defeito. Export mm acima quando gerado via NFP Minkowski.
             </p>
           </article>
         );

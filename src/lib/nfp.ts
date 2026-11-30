@@ -260,3 +260,180 @@ export function packFreeform(
     aproveitamento: total ? Math.round((used / total) * 1000) / 10 : 0,
   };
 }
+
+/** Hull convexo (monotone chain). */
+export function convexHull(pts: Pt[]): Pt[] {
+  if (pts.length <= 2) return [...pts];
+  const sorted = [...pts].sort((a, b) => (a.x === b.x ? a.y - b.y : a.x - b.x));
+  const cross = (o: Pt, a: Pt, b: Pt) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const lower: Pt[] = [];
+  for (const p of sorted) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) {
+      lower.pop();
+    }
+    lower.push(p);
+  }
+  const upper: Pt[] = [];
+  for (let i = sorted.length - 1; i >= 0; i--) {
+    const p = sorted[i];
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) {
+      upper.pop();
+    }
+    upper.push(p);
+  }
+  lower.pop();
+  upper.pop();
+  return lower.concat(upper);
+}
+
+/**
+ * NFP aproximado convexo–convexo via soma de Minkowski:
+ * NFP(A,B) ≈ hull(A) ⊕ hull(-B) = { a + (-b) }.
+ * Resultado: polígono das posições do referencial de B (min corner) onde B toca A.
+ */
+export function convexNfp(stationary: Pt[], orbiting: Pt[]): Pt[] {
+  const A = convexHull(stationary);
+  const B = convexHull(orbiting);
+  const negB = B.map((p) => ({ x: -p.x, y: -p.y }));
+  const sum: Pt[] = [];
+  for (const a of A) {
+    for (const b of negB) {
+      sum.push({ x: a.x + b.x, y: a.y + b.y });
+    }
+  }
+  return convexHull(sum);
+}
+
+/** Candidatos de colocação ao longo da borda do NFP (amostragem). */
+export function nfpCandidateOffsets(nfp: Pt[], samplesPerEdge = 4): Pt[] {
+  const out: Pt[] = [];
+  if (nfp.length < 2) return out;
+  for (let i = 0; i < nfp.length; i++) {
+    const p = nfp[i];
+    const q = nfp[(i + 1) % nfp.length];
+    for (let s = 0; s < samplesPerEdge; s++) {
+      const t = s / samplesPerEdge;
+      out.push({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t });
+    }
+  }
+  return out;
+}
+
+/**
+ * Packing com NFP: candidatos da borda do NFP + verificação de colisão real.
+ * Melhora o grid puro para peças convexas; côncavas usam hull + validação poligonal.
+ */
+export function packFreeformNfp(
+  pieces: FreeformPiece[],
+  sheetW: number,
+  sheetH: number,
+  gap = 2,
+  defects: { x: number; y: number; w: number; h: number }[] = [],
+): FreeformResult & { algoritmo: string; mmExport: string } {
+  const defectPolys = defects.map((d) => translatePoints(rectPolygon(d.w, d.h), d.x, d.y));
+  const sorted = [...pieces].sort((a, b) => polygonArea(b.points) - polygonArea(a.points));
+  const placements: FreeformPlacement[] = [];
+  const unplaced: FreeformPiece[] = [];
+
+  for (const piece of sorted) {
+    const rots = piece.rotations ?? [0, 90, 180, 270];
+    let best: FreeformPlacement | null = null;
+    let bestScore = Infinity;
+
+    for (const rot of rots) {
+      const local = normalizeOrigin(rotatePoints(piece.points, rot));
+      const bb = bboxOf(local);
+      if (bb.w + gap * 2 > sheetW || bb.h + gap * 2 > sheetH) continue;
+
+      const candidates: Pt[] = [{ x: gap, y: gap }];
+      // wall / corner starts
+      for (let x = gap; x <= sheetW - bb.w - gap; x += Math.max(bb.w / 2, 10)) {
+        candidates.push({ x, y: gap });
+      }
+      for (let y = gap; y <= sheetH - bb.h - gap; y += Math.max(bb.h / 2, 10)) {
+        candidates.push({ x: gap, y });
+      }
+
+      for (const pl of placements) {
+        const nfp = convexNfp(inflate(pl.points, gap), local);
+        // NFP is in absolute coords relative to same origin as pl — offsets for local origin
+        for (const off of nfpCandidateOffsets(nfp, 5)) {
+          candidates.push({ x: off.x, y: off.y });
+        }
+      }
+
+      for (const c of candidates) {
+        const x = Math.max(gap, Math.min(sheetW - bb.w - gap, c.x));
+        const y = Math.max(gap, Math.min(sheetH - bb.h - gap, c.y));
+        const world = translatePoints(local, x, y);
+        if (
+          world.some(
+            (p) =>
+              p.x < gap - 1e-6 ||
+              p.y < gap - 1e-6 ||
+              p.x > sheetW - gap + 1e-6 ||
+              p.y > sheetH - gap + 1e-6,
+          )
+        ) {
+          continue;
+        }
+        let hit = false;
+        for (const pl of placements) {
+          if (polygonsOverlap(inflate(world, gap / 2), inflate(pl.points, gap / 2))) {
+            hit = true;
+            break;
+          }
+        }
+        if (hit) continue;
+        for (const d of defectPolys) {
+          if (polygonsOverlap(world, d)) {
+            hit = true;
+            break;
+          }
+        }
+        if (hit) continue;
+
+        const score = y * sheetW + x; // bottom-left preference
+        if (score < bestScore) {
+          bestScore = score;
+          best = {
+            id: piece.id,
+            x,
+            y,
+            rotation: rot,
+            points: world,
+            label: piece.label,
+            bbox: { x, y, w: bb.w, h: bb.h },
+          };
+        }
+      }
+    }
+
+    if (best) placements.push(best);
+    else unplaced.push(piece);
+  }
+
+  const used = placements.reduce((s, p) => s + polygonArea(p.points), 0);
+  const total = sheetW * sheetH;
+  return {
+    placements,
+    unplaced,
+    usedArea: used,
+    aproveitamento: total ? Math.round((used / total) * 1000) / 10 : 0,
+    algoritmo: "nfp-minkowski-convex-approx",
+    mmExport: exportPlacementsMm(placements),
+  };
+}
+
+/** Export CNC em mm (origem canto inferior esquerdo da chapa). */
+export function exportPlacementsMm(placements: FreeformPlacement[], scaleCmToMm = 10): string {
+  const lines = ["# Rosibel NFP export mm", `# pieces ${placements.length}`];
+  for (const p of placements) {
+    lines.push(`PIECE ${p.id} rot=${p.rotation} ${p.label || ""}`.trim());
+    for (const pt of p.points) {
+      lines.push(`${(pt.x * scaleCmToMm).toFixed(2)} ${(pt.y * scaleCmToMm).toFixed(2)}`);
+    }
+    lines.push("END");
+  }
+  return lines.join("\n");
+}

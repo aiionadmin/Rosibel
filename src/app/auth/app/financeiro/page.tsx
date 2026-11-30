@@ -66,10 +66,17 @@ export default async function FinanceiroPage() {
   return (
     <div className="grid gap-6">
       <header>
-        <h1 className="font-display text-3xl font-black uppercase">Financeiro</h1>
-        <p className="mt-1 text-sm text-[var(--muted)]">
-          Contas, comissões, DRE gerencial e fluxo de caixa projetado.
-        </p>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="font-display text-3xl font-black uppercase">Financeiro</h1>
+            <p className="mt-1 text-sm text-[var(--muted)]">
+              Contas, comissões, DRE gerencial e fluxo de caixa projetado.
+            </p>
+          </div>
+          <a className="rp-btn rp-btn-primary text-sm" href="/auth/app/financeiro/export">
+            Export contábil CSV
+          </a>
+        </div>
       </header>
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

@@ -7,6 +7,7 @@ import { apontarPecaAction } from "../producao/actions";
 import { getOperadorFromPin, pinLogoutAction } from "./pin/actions";
 import { QrEtiqueta } from "@/components/producao/QrEtiqueta";
 import { QrScanner } from "@/components/producao/QrScanner";
+import { bloquearApontamentoPorFerias } from "@/lib/ferias-producao";
 
 const POSTOS = ["SEPARACAO", "CORTE", "POLIBORDA", "FUROS", "MEIA_ESQUADRIA", "MONTAGEM", "POLIMENTO"];
 
@@ -25,6 +26,7 @@ export default async function ChaoFabricaPage({
   if (!operador && session.perfil === "OPERADOR") {
     redirect("/auth/app/chao-fabrica/pin");
   }
+  const feriasBlock = bloquearApontamentoPorFerias(operador);
 
   const sp = await searchParams;
   const posto = sp.posto || "CORTE";
@@ -125,19 +127,25 @@ export default async function ChaoFabricaPage({
                   {peca.material} · {peca.comprimentoCm}×{peca.larguraCm} cm · {peca.status} ·{" "}
                   {peca.etapaAtual}
                 </p>
-                <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
-                  {(["INICIAR", "PAUSAR", "FEITO", "PROBLEMA"] as const).map((a) => (
-                    <form key={a} action={apontarPecaAction.bind(null, peca.id, a)}>
-                      {a === "PROBLEMA" ? <input type="hidden" name="motivo" value="Quebra" /> : null}
-                      <button
-                        type="submit"
-                        className={`rp-btn w-full py-5 text-lg ${a === "FEITO" ? "rp-btn-primary" : "rp-btn-ghost"}`}
-                      >
-                        {a}
-                      </button>
-                    </form>
-                  ))}
-                </div>
+                {feriasBlock.bloqueado ? (
+                  <p className="mt-4 text-sm text-red-300" role="alert">
+                    {feriasBlock.motivo}
+                  </p>
+                ) : (
+                  <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
+                    {(["INICIAR", "PAUSAR", "FEITO", "PROBLEMA"] as const).map((a) => (
+                      <form key={a} action={apontarPecaAction.bind(null, peca.id, a)}>
+                        {a === "PROBLEMA" ? <input type="hidden" name="motivo" value="Quebra" /> : null}
+                        <button
+                          type="submit"
+                          className={`rp-btn w-full py-5 text-lg ${a === "FEITO" ? "rp-btn-primary" : "rp-btn-ghost"}`}
+                        >
+                          {a}
+                        </button>
+                      </form>
+                    ))}
+                  </div>
+                )}
               </div>
               <QrEtiqueta value={peca.id} label={`${peca.op.numero}/${peca.descricao}`} />
             </article>

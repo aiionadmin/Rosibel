@@ -6,6 +6,7 @@ import { brl } from "@/lib/format";
 import {
   createConsentimentoAction,
   createProcessoAction,
+  executarExclusaoLgpdAction,
   revogarConsentimentoAction,
   solicitarExclusaoAction,
 } from "./actions";
@@ -168,13 +169,20 @@ export default async function JuridicoPage() {
                       </form>
                     </>
                   ) : null}
+                  {c.status === "EXCLUSAO_SOLICITADA" ? (
+                    <form action={executarExclusaoLgpdAction.bind(null, c.id)}>
+                      <button className="text-xs text-red-300" type="submit">
+                        Executar exclusão
+                      </button>
+                    </form>
+                  ) : null}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
         <p className="mt-3 text-xs text-[var(--muted)]">
-          TODO: exportação de dados do titular e exclusão efetiva com retenção legal.
+          Exclusão anonimiza titular e mantém o registro (retenção). Export completo do titular: TODO.
         </p>
       </section>
     </div>

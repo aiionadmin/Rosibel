@@ -10,7 +10,7 @@
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
     "db:reset": "prisma db push --force-reset && tsx prisma/seed.ts",
-    "test": "tsx src/lib/nesting.test.ts && tsx src/lib/bancada.test.ts && tsx src/lib/nfp.test.ts && tsx src/lib/totp.test.ts && tsx src/lib/tv-monitor.test.ts",
+    "test": "tsx src/lib/nesting.test.ts && tsx src/lib/bancada.test.ts && tsx src/lib/nfp.test.ts && tsx src/lib/totp.test.ts && tsx src/lib/tv-monitor.test.ts && tsx src/lib/contabil-export.test.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

@@ -416,6 +416,22 @@ async function main() {
       },
     },
   });
+  await prisma.projeto.create({
+    data: {
+      empresaId: empresa.id,
+      pedidoId: pedFechado.id,
+      nome: "Projeto banheiro Maria v2",
+      versao: 2,
+      status: "APROVADO",
+      arquivos: {
+        create: [
+          { nome: "bancada.dxf", tipo: "DXF", caminho: "/uploads/projetos/demo-bancada-v2.dxf", tamanho: 2400 },
+          { nome: "vista.png", tipo: "IMG", caminho: "/uploads/projetos/demo-vista.png", tamanho: 1024 },
+          { nome: "montagem.glb", tipo: "GLB", caminho: "/uploads/projetos/demo-montagem.glb", tamanho: 4096 },
+        ],
+      },
+    },
+  });
 
   await prisma.tituloReceber.createMany({
     data: [
@@ -441,8 +457,10 @@ async function main() {
         salario: 2800,
         pin: "1234",
         asoValidade: new Date("2027-03-01"),
-        feriasIni: new Date("2026-12-20"),
-        feriasFim: new Date("2027-01-08"),
+        // Em férias “agora” no seed para demo do bloqueio quiosque/capacidade
+        feriasIni: new Date(Date.now() - 2 * 86400000),
+        feriasFim: new Date(Date.now() + 12 * 86400000),
+        bonusOnus: 150,
       },
       {
         nome: "Bruno Medidor",

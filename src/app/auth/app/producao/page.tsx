@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { canAccess } from "@/lib/rbac";
 import { apontarPecaAction, createOpFromPedidoAction } from "./actions";
+import { capacidadeProducao } from "@/lib/ferias-producao";
 
 export default async function ProducaoPage() {
   const session = await getSession();
@@ -11,7 +12,7 @@ export default async function ProducaoPage() {
     return <p className="text-[var(--muted)]">Sem permissão.</p>;
   }
 
-  const [ops, pedidosSemOp] = await Promise.all([
+  const [ops, pedidosSemOp, funcs] = await Promise.all([
     prisma.ordemProducao.findMany({
       where: { empresaId: session.empresaId },
       include: { pecas: true, pedido: true },
@@ -21,7 +22,12 @@ export default async function ProducaoPage() {
       where: { empresaId: session.empresaId, ops: { none: {} }, status: { not: "CANCELADO" } },
       take: 20,
     }),
+    prisma.funcionario.findMany({
+      where: { empresaId: session.empresaId, deletedAt: null, ativo: true },
+    }),
   ]);
+
+  const cap = capacidadeProducao(funcs);
 
   return (
     <div className="grid gap-6">
@@ -31,6 +37,21 @@ export default async function ProducaoPage() {
           Ordens de produção, peças e apontamentos por etapa.
         </p>
       </header>
+
+      <section className="rp-card p-4">
+        <h2 className="font-display text-lg font-black uppercase">Capacidade × férias</h2>
+        <p className="mt-2 text-sm text-[var(--muted)]">
+          Capacidade relativa:{" "}
+          <span className="text-[var(--quartz)]">{Math.round(cap.capacidade * 100)}%</span> ·{" "}
+          {cap.afastados}/{cap.total} afastados
+          {cap.nomesAfastados.length
+            ? ` (${cap.nomesAfastados.join(", ")})`
+            : ""}
+        </p>
+        <p className="mt-1 text-xs text-[var(--muted)]">
+          Quiosque bloqueia apontamento se o PIN estiver em férias. eSocial: TODO.
+        </p>
+      </section>
 
       {pedidosSemOp.length ? (
         <section className="rp-card p-4">

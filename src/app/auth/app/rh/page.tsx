@@ -3,7 +3,13 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { canAccess, canSeeRh } from "@/lib/rbac";
 import { brl } from "@/lib/format";
-import { baterPontoAction, createFuncionarioAction, updateAsoFeriasAction } from "./actions";
+import {
+  ajustarBonusOnusAction,
+  baterPontoAction,
+  createFuncionarioAction,
+  updateAsoFeriasAction,
+} from "./actions";
+import { capacidadeProducao } from "@/lib/ferias-producao";
 
 export default async function RhPage() {
   const session = await getSession();
@@ -25,6 +31,7 @@ export default async function RhPage() {
       take: 30,
     }),
   ]);
+  const cap = capacidadeProducao(funcs);
 
   return (
     <div className="grid gap-6">
@@ -80,6 +87,7 @@ export default async function RhPage() {
               <th>PIN</th>
               <th>ASO</th>
               <th>Férias</th>
+              <th>Bônus/ônus</th>
             </tr>
           </thead>
           <tbody>
@@ -97,10 +105,32 @@ export default async function RhPage() {
                     ? `${f.feriasIni.toLocaleDateString("pt-BR")} → ${f.feriasFim.toLocaleDateString("pt-BR")}`
                     : "—"}
                 </td>
+                <td>{brl(f.bonusOnus || 0)}</td>
               </tr>
             ))}
           </tbody>
         </table>
+        <p className="mt-2 text-sm text-[var(--muted)]">
+          Produção agora: capacidade {Math.round(cap.capacidade * 100)}%
+          {cap.nomesAfastados.length ? ` · afastados: ${cap.nomesAfastados.join(", ")}` : ""}
+        </p>
+      </section>
+
+      <section className="rp-card p-4">
+        <h2 className="font-display mb-2 text-xl font-black uppercase">Bônus / ônus</h2>
+        <form action={ajustarBonusOnusAction} className="flex flex-wrap gap-2">
+          <select className="rp-input max-w-xs" name="funcionarioId" required>
+            {funcs.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.nome}
+              </option>
+            ))}
+          </select>
+          <input className="rp-input max-w-[140px]" name="delta" type="number" step="0.01" placeholder="+/- R$" required />
+          <button className="rp-btn rp-btn-primary" type="submit">
+            Lançar
+          </button>
+        </form>
       </section>
 
       <section className="rp-card p-4">
