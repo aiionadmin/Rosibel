@@ -46,6 +46,8 @@ const USERS: { nome: string; email: string; perfil: string; senha: string }[] = 
 
 async function main() {
   await prisma.auditoria.deleteMany();
+  await prisma.comissaoLancamento.deleteMany();
+  await prisma.comissaoRegra.deleteMany();
   await prisma.apontamento.deleteMany();
   await prisma.opPeca.deleteMany();
   await prisma.ordemProducao.deleteMany();
@@ -59,6 +61,7 @@ async function main() {
   await prisma.pedido.deleteMany();
   await prisma.orcamentoPeca.deleteMany();
   await prisma.orcamento.deleteMany();
+  await prisma.medicao.deleteMany();
   await prisma.atividade.deleteMany();
   await prisma.historicoEtapa.deleteMany();
   await prisma.negocio.deleteMany();
@@ -247,6 +250,14 @@ async function main() {
     negociosCriados.push(negocio);
   }
 
+  await prisma.comissaoRegra.createMany({
+    data: [
+      { empresaId: empresa.id, nome: "Vendedor sobre recebimento", base: "RECEBIMENTO", percentual: 3, tipo: "VENDEDOR" },
+      { empresaId: empresa.id, nome: "Arquiteto parceiro", base: "RECEBIMENTO", percentual: 2, tipo: "ARQUITETO" },
+      { empresaId: empresa.id, nome: "Retalho premium", base: "VENDA", percentual: 5, tipo: "RETALHO" },
+    ],
+  });
+
   const orc = await prisma.orcamento.create({
     data: {
       empresaId: empresa.id,
@@ -255,6 +266,7 @@ async function main() {
       numero: "ORC-2026-001",
       versao: 1,
       status: "ENVIADO",
+      tokenPublico: "demo-orc-ilha-ana",
       validadeAte: new Date(Date.now() + 10 * 86400000),
       frete: 350,
       instalacao: 600,
@@ -298,6 +310,7 @@ async function main() {
       valorTotal: 5600,
       sinalPago: 2800,
       contratoAssinado: true,
+      tokenPortal: "demo-portal-maria",
       dataPrometida: new Date(Date.now() + 10 * 86400000),
       enderecoInst: "Av. Coronel Benjamim Guimarães, Contagem",
       itens: {
@@ -315,10 +328,23 @@ async function main() {
       valorTotal: 8900,
       sinalPago: 8900,
       contratoAssinado: true,
+      tokenPortal: "demo-portal-joao",
       dataPrometida: new Date(Date.now() + 5 * 86400000),
       itens: {
         create: [{ descricao: "Bancada gourmet granito", material: "Preto São Gabriel", areaM2: 3.2, valor: 8900 }],
       },
+    },
+  });
+
+  await prisma.medicao.create({
+    data: {
+      empresaId: empresa.id,
+      negocioId: negociosCriados[7].id,
+      agendadaPara: new Date(Date.now() + 86400000),
+      status: "AGENDADA",
+      medidasJson: JSON.stringify({ pecas: [{ nome: "Bancada U", comp: 320, larg: 65, obs: "Parede fora de esquadro 8mm" }] }),
+      checklistJson: JSON.stringify({ armarios: true, hidraulica: false, acessoOk: true }),
+      observacoes: "Confirmar ponto de cooktop na medição",
     },
   });
 
@@ -487,6 +513,9 @@ async function main() {
   console.log("Seed OK");
   console.log("Logins demo:");
   for (const u of USERS) console.log(`  ${u.email} / ${u.senha} (${u.perfil})`);
+  console.log("Links públicos demo:");
+  console.log("  Orçamento: /o/demo-orc-ilha-ana");
+  console.log("  Portal:    /p/demo-portal-maria");
 }
 
 main()

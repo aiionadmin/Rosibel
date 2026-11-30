@@ -64,6 +64,7 @@ export default async function OrcamentosPage() {
               <th>Status</th>
               <th>Peças</th>
               {showMargin ? <th>Total</th> : null}
+              <th>Link / PDF</th>
               <th>Ações</th>
             </tr>
           </thead>
@@ -78,6 +79,20 @@ export default async function OrcamentosPage() {
                 <td>{o.status}</td>
                 <td>{o.pecas.length}</td>
                 {showMargin ? <td>{brl(o.total)}</td> : null}
+                <td className="text-xs">
+                  {o.tokenPublico ? (
+                    <div className="grid gap-1">
+                      <a className="text-[var(--quartz)]" href={`/o/${o.tokenPublico}`} target="_blank" rel="noreferrer">
+                        Link público
+                      </a>
+                      <a className="text-[var(--muted)]" href={`/o/${o.tokenPublico}/pdf`} target="_blank" rel="noreferrer">
+                        PDF / impressão
+                      </a>
+                    </div>
+                  ) : (
+                    "—"
+                  )}
+                </td>
                 <td className="flex flex-wrap gap-2">
                   {o.status === "RASCUNHO" ? (
                     <form action={sendOrcamentoAction.bind(null, o.id)}>

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { canAccess, canSeeFinance } from "@/lib/rbac";
 import { KanbanBoard } from "@/components/kanban/KanbanBoard";
+import { KanbanRealtimeBadge } from "@/components/kanban/KanbanRealtimeBadge";
 import { createLeadAction } from "./actions";
 
 export default async function KanbanPage() {
@@ -34,6 +35,9 @@ export default async function KanbanPage() {
           <p className="mt-1 text-sm text-[var(--muted)]">
             Do lead à entrega — um cartão, histórico completo, persistido.
           </p>
+          <div className="mt-3">
+            <KanbanRealtimeBadge />
+          </div>
         </div>
         <details className="rp-card p-3">
           <summary className="cursor-pointer font-mono-label text-[var(--quartz)]">

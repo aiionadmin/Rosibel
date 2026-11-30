@@ -37,6 +37,9 @@ model Empresa {
   auditorias         Auditoria[]
   motivosPerda       MotivoPerda[]
   planosCorte        PlanoCorte[]
+  medicoes           Medicao[]
+  comissaoRegras     ComissaoRegra[]
+  comissaoLancamentos ComissaoLancamento[]
 }
 
 model Usuario {
@@ -147,9 +150,31 @@ model Negocio {
   atividades  Atividade[]
   orcamentos  Orcamento[]
   pedidos     Pedido[]
+  medicoes    Medicao[]
 
   @@index([empresaId, etapaId])
   @@index([empresaId, responsavelId])
+}
+
+model Medicao {
+  id           String   @id @default(cuid())
+  empresaId    String
+  negocioId    String
+  agendadaPara DateTime?
+  status       String   @default("AGENDADA") // AGENDADA, EM_CAMPO, CONCLUIDA
+  medidasJson  String? // { pecas: [{nome, comp, larg, obs}] }
+  croquiDataUrl String? // PNG data URL do croqui
+  fotosJson    String? // JSON array of data URLs (demo)
+  checklistJson String? // armarios, hidraulica, acesso...
+  assinaturaCliente String?
+  observacoes  String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
+  negocio Negocio @relation(fields: [negocioId], references: [id])
+
+  @@index([empresaId])
 }
 
 model HistoricoEtapa {
@@ -211,6 +236,10 @@ model Orcamento {
   total         Float    @default(0)
   condicoesPag  String?
   observacoes   String?
+  tokenPublico  String?  @unique
+  aceitoEm      DateTime?
+  aceitoIp      String?
+  aceitoNome    String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
   deletedAt     DateTime?
@@ -262,6 +291,7 @@ model Pedido {
   dataPrometida DateTime?
   enderecoInst  String?
   contratoAssinado Boolean @default(false)
+  tokenPortal   String?   @unique
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   deletedAt     DateTime?
@@ -275,6 +305,7 @@ model Pedido {
   projetos  Projeto[]
   entregas  Entrega[]
   chamados  Chamado[]
+  comissoes ComissaoLancamento[]
 
   @@unique([empresaId, numero])
 }
@@ -439,12 +470,42 @@ model Projeto {
   versao    Int      @default(1)
   status    String   @default("RASCUNHO") // RASCUNHO, CONFERENCIA, APROVADO, ARQUIVADO
   aprovadoEm DateTime?
+  aprovadoIp String?
+  aprovadoNome String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   empresa Empresa         @relation(fields: [empresaId], references: [id])
   pedido  Pedido?         @relation(fields: [pedidoId], references: [id])
   arquivos ProjetoArquivo[]
+}
+
+model ComissaoRegra {
+  id          String  @id @default(cuid())
+  empresaId   String
+  nome        String
+  base        String  @default("RECEBIMENTO") // VENDA, RECEBIMENTO
+  percentual  Float
+  tipo        String  @default("VENDEDOR") // VENDEDOR, ARQUITETO, RETALHO
+  ativo       Boolean @default(true)
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
+}
+
+model ComissaoLancamento {
+  id          String   @id @default(cuid())
+  empresaId   String
+  pedidoId    String?
+  beneficiario String
+  tipo        String
+  baseValor   Float
+  percentual  Float
+  valor       Float
+  status      String   @default("ABERTO") // ABERTO, PAGO
+  createdAt   DateTime @default(now())
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
+  pedido  Pedido? @relation(fields: [pedidoId], references: [id])
 }
 
 model ProjetoArquivo {

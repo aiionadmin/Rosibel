@@ -6,6 +6,8 @@ import { requireSession } from "@/lib/session";
 import { calcularOrcamento, calcularPeca } from "@/lib/orcamento-calc";
 import { audit } from "@/lib/audit";
 import { canAccess } from "@/lib/rbac";
+import { publicToken } from "@/lib/tokens";
+import { createPedidoFromOrcamento } from "@/lib/pedido-from-orcamento";
 
 export async function createOrcamentoAction(formData: FormData) {
   const session = await requireSession();
@@ -64,6 +66,7 @@ export async function createOrcamentoAction(formData: FormData) {
       subtotal: totals.subtotal,
       total: totals.total,
       condicoesPag: "50% sinal + 50% na entrega (ou total)",
+      tokenPublico: publicToken(),
       pecas: {
         create: {
           ambiente,
@@ -108,9 +111,16 @@ export async function createOrcamentoAction(formData: FormData) {
 
 export async function sendOrcamentoAction(id: string) {
   const session = await requireSession();
-  await prisma.orcamento.updateMany({
+  const orc = await prisma.orcamento.findFirst({
     where: { id, empresaId: session.empresaId },
-    data: { status: "ENVIADO" },
+  });
+  if (!orc) throw new Error("NOT_FOUND");
+  await prisma.orcamento.update({
+    where: { id },
+    data: {
+      status: "ENVIADO",
+      tokenPublico: orc.tokenPublico || publicToken(),
+    },
   });
   revalidatePath("/auth/app/orcamentos");
 }
@@ -119,53 +129,9 @@ export async function acceptOrcamentoAction(id: string) {
   const session = await requireSession();
   const orc = await prisma.orcamento.findFirst({
     where: { id, empresaId: session.empresaId },
-    include: { pecas: true },
   });
   if (!orc) throw new Error("NOT_FOUND");
-
-  const pedCount = await prisma.pedido.count({ where: { empresaId: session.empresaId } });
-  const numero = `PED-2026-${String(pedCount + 1).padStart(3, "0")}`;
-
-  await prisma.$transaction([
-    prisma.orcamento.update({ where: { id }, data: { status: "ACEITO" } }),
-    prisma.pedido.create({
-      data: {
-        empresaId: session.empresaId,
-        negocioId: orc.negocioId,
-        orcamentoId: orc.id,
-        numero,
-        status: "ABERTO",
-        valorTotal: orc.total,
-        itens: {
-          create: orc.pecas.map((p) => ({
-            descricao: `${p.ambiente} · ${p.tipoPeca}`,
-            material: p.material,
-            areaM2: p.areaM2,
-            valor: p.total,
-          })),
-        },
-        titulos: {
-          create: [
-            {
-              empresaId: session.empresaId,
-              descricao: `Sinal ${numero}`,
-              valor: orc.total * 0.5,
-              vencimento: new Date(),
-              status: "ABERTO",
-            },
-            {
-              empresaId: session.empresaId,
-              descricao: `Saldo ${numero}`,
-              valor: orc.total * 0.5,
-              vencimento: new Date(Date.now() + 15 * 86400000),
-              status: "ABERTO",
-            },
-          ],
-        },
-      },
-    }),
-  ]);
-
+  await createPedidoFromOrcamento(id, { aceitoNome: session.nome });
   revalidatePath("/auth/app/orcamentos");
   revalidatePath("/auth/app/pedidos");
   revalidatePath("/auth/app/financeiro");
