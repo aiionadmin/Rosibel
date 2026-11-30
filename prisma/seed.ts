@@ -65,8 +65,11 @@ async function main() {
   await prisma.atividade.deleteMany();
   await prisma.historicoEtapa.deleteMany();
   await prisma.negocio.deleteMany();
+  await prisma.pontoRegistro.deleteMany();
   await prisma.epiEntrega.deleteMany();
   await prisma.funcionario.deleteMany();
+  await prisma.consentimentoLgpd.deleteMany();
+  await prisma.monitorTv.deleteMany();
   await prisma.contratoGeral.deleteMany();
   await prisma.chapa.deleteMany();
   await prisma.retalho.deleteMany();
@@ -448,6 +451,64 @@ async function main() {
     },
   });
 
+  await prisma.pontoRegistro.createMany({
+    data: [
+      {
+        empresaId: empresa.id,
+        funcionarioId: funcs[0].id,
+        tipo: "ENTRADA",
+        registradoEm: new Date(Date.now() - 4 * 3600000),
+        origem: "APP",
+      },
+      {
+        empresaId: empresa.id,
+        funcionarioId: funcs[0].id,
+        tipo: "INTERVALO_INICIO",
+        registradoEm: new Date(Date.now() - 1 * 3600000),
+        origem: "APP",
+      },
+      {
+        empresaId: empresa.id,
+        funcionarioId: funcs[1].id,
+        tipo: "ENTRADA",
+        registradoEm: new Date(Date.now() - 3 * 3600000),
+        origem: "APP",
+      },
+    ],
+  });
+
+  await prisma.consentimentoLgpd.createMany({
+    data: [
+      {
+        empresaId: empresa.id,
+        titularNome: "Maria Souza",
+        titularDoc: "123.456.789-00",
+        finalidade: "Comunicação comercial / orçamento",
+        baseLegal: "CONSENTIMENTO",
+        status: "ATIVO",
+      },
+      {
+        empresaId: empresa.id,
+        titularNome: "João Silva",
+        finalidade: "Portal do cliente e acompanhamento de pedido",
+        baseLegal: "EXECUCAO_CONTRATO",
+        status: "ATIVO",
+      },
+    ],
+  });
+
+  await prisma.monitorTv.create({
+    data: {
+      empresaId: empresa.id,
+      nome: "TV Fábrica",
+      token: "demo-tv-fabrica",
+      telasJson: JSON.stringify(["operacao", "producao", "metas"]),
+      segundosPorTela: 10,
+      ocultarFinanceiro: true,
+      ativo: true,
+    },
+  });
+
   await prisma.contratoGeral.createMany({
     data: [
       {
@@ -502,9 +563,11 @@ async function main() {
       aproveitamento: 78.5,
       dadosJson: JSON.stringify({
         chapa: { w: 290, h: 180 },
+        grainAxis: "x",
+        defects: [{ x: 250, y: 140, w: 30, h: 25 }],
         pecas: [
-          { id: "1", x: 10, y: 10, w: 280, h: 65, rot: 0 },
-          { id: "2", x: 10, y: 85, w: 280, h: 12, rot: 0 },
+          { id: "1", x: 10, y: 10, w: 280, h: 65, rot: 0, label: "Bancada" },
+          { id: "2", x: 10, y: 85, w: 280, h: 12, rot: 0, label: "Frontão" },
         ],
       }),
     },
@@ -516,6 +579,8 @@ async function main() {
   console.log("Links públicos demo:");
   console.log("  Orçamento: /o/demo-orc-ilha-ana");
   console.log("  Portal:    /p/demo-portal-maria");
+  console.log("  TV:        /tv/demo-tv-fabrica");
+  console.log("  PIN quiosque: 1234 (José) / 5678 (Bruno)");
 }
 
 main()

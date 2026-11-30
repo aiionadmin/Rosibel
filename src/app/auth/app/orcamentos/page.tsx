@@ -9,6 +9,7 @@ import {
   sendOrcamentoAction,
 } from "./actions";
 import { OrcamentoForm } from "@/components/orcamento/OrcamentoForm";
+import { BancadaEditor } from "@/components/orcamento/BancadaEditor";
 
 export default async function OrcamentosPage() {
   const session = await getSession();
@@ -41,6 +42,11 @@ export default async function OrcamentosPage() {
           Calculadora sob medida: m², linear, recortes, cubas, frete e instalação.
         </p>
       </header>
+
+      <BancadaEditor
+        precoM2={precos[0]?.precoM2 ?? 890}
+        precoLinear={precos[0]?.precoLinear ?? 120}
+      />
 
       <OrcamentoForm
         action={createOrcamentoAction}

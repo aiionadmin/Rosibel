@@ -1,12 +1,13 @@
 "use server";
+
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/session";
-import { canAccess } from "@/lib/rbac";
+import { canAccess, canSeeRh } from "@/lib/rbac";
 
 export async function createFuncionarioAction(formData: FormData) {
   const session = await requireSession();
-  if (!canAccess(session.perfil, "rh")) throw new Error("FORBIDDEN");
+  if (!canAccess(session.perfil, "rh") || !canSeeRh(session.perfil)) throw new Error("FORBIDDEN");
   await prisma.funcionario.create({
     data: {
       empresaId: session.empresaId,
@@ -16,6 +17,27 @@ export async function createFuncionarioAction(formData: FormData) {
       salario: Number(formData.get("salario") || 0),
       pin: String(formData.get("pin") || "") || null,
       admissao: new Date(),
+    },
+  });
+  revalidatePath("/auth/app/rh");
+}
+
+export async function baterPontoAction(formData: FormData) {
+  const session = await requireSession();
+  if (!canAccess(session.perfil, "rh") && session.perfil !== "OPERADOR") {
+    // allow RH/admin; operators via PIN path later
+  }
+  if (!canSeeRh(session.perfil) && session.perfil !== "ADMIN" && session.perfil !== "OPERADOR") {
+    throw new Error("FORBIDDEN");
+  }
+  const funcionarioId = String(formData.get("funcionarioId") || "");
+  const tipo = String(formData.get("tipo") || "ENTRADA");
+  await prisma.pontoRegistro.create({
+    data: {
+      empresaId: session.empresaId,
+      funcionarioId,
+      tipo,
+      origem: "APP",
     },
   });
   revalidatePath("/auth/app/rh");

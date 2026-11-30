@@ -3,24 +3,50 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { canAccess } from "@/lib/rbac";
 import { brl } from "@/lib/format";
+import {
+  createConsentimentoAction,
+  revogarConsentimentoAction,
+  solicitarExclusaoAction,
+} from "./actions";
 
 export default async function JuridicoPage() {
   const session = await getSession();
   if (!session) redirect("/auth");
-  if (!canAccess(session.perfil, "juridico")) return <p className="text-[var(--muted)]">Sem permissão.</p>;
-  const contratos = await prisma.contratoGeral.findMany({
-    where: { empresaId: session.empresaId },
-    orderBy: { updatedAt: "desc" },
-  });
+  if (!canAccess(session.perfil, "juridico")) {
+    return <p className="text-[var(--muted)]">Sem permissão.</p>;
+  }
+
+  const [contratos, consentimentos] = await Promise.all([
+    prisma.contratoGeral.findMany({
+      where: { empresaId: session.empresaId },
+      orderBy: { updatedAt: "desc" },
+    }),
+    prisma.consentimentoLgpd.findMany({
+      where: { empresaId: session.empresaId },
+      orderBy: { coletadoEm: "desc" },
+    }),
+  ]);
+
   return (
     <div className="grid gap-6">
       <header>
         <h1 className="font-display text-3xl font-black uppercase">Jurídico</h1>
         <p className="mt-1 text-sm text-[var(--muted)]">Contratos, prazos e LGPD.</p>
       </header>
+
       <section className="rp-card overflow-x-auto p-4">
+        <h2 className="font-display mb-2 text-xl font-black uppercase">Contratos</h2>
         <table className="table-erp">
-          <thead><tr><th>Título</th><th>Tipo</th><th>Partes</th><th>Vigência</th><th>Valor</th><th>Status</th></tr></thead>
+          <thead>
+            <tr>
+              <th>Título</th>
+              <th>Tipo</th>
+              <th>Partes</th>
+              <th>Vigência</th>
+              <th>Valor</th>
+              <th>Status</th>
+            </tr>
+          </thead>
           <tbody>
             {contratos.map((c) => (
               <tr key={c.id}>
@@ -38,7 +64,70 @@ export default async function JuridicoPage() {
           </tbody>
         </table>
       </section>
-      <p className="text-xs text-[var(--muted)]">TODO: assinatura eletrônica (Clicksign/ZapSign), processos e consentimentos LGPD.</p>
+
+      <section className="rp-card p-4">
+        <h2 className="font-display mb-2 text-xl font-black uppercase">LGPD · consentimentos</h2>
+        <form action={createConsentimentoAction} className="mb-4 grid gap-2 sm:grid-cols-2">
+          <input className="rp-input" name="titularNome" placeholder="Titular" required />
+          <input className="rp-input" name="titularDoc" placeholder="CPF/CNPJ" />
+          <input
+            className="rp-input sm:col-span-2"
+            name="finalidade"
+            defaultValue="Orçamento e comunicação do pedido"
+          />
+          <select className="rp-input" name="baseLegal" defaultValue="CONSENTIMENTO">
+            <option value="CONSENTIMENTO">Consentimento</option>
+            <option value="CONTRATO">Execução de contrato</option>
+            <option value="LEGITIMO_INTERESSE">Legítimo interesse</option>
+          </select>
+          <button className="rp-btn rp-btn-primary" type="submit">
+            Registrar
+          </button>
+        </form>
+        <table className="table-erp">
+          <thead>
+            <tr>
+              <th>Titular</th>
+              <th>Finalidade</th>
+              <th>Base</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {consentimentos.map((c) => (
+              <tr key={c.id}>
+                <td>
+                  {c.titularNome}
+                  <div className="text-xs text-[var(--muted)]">{c.titularDoc}</div>
+                </td>
+                <td>{c.finalidade}</td>
+                <td>{c.baseLegal}</td>
+                <td>{c.status}</td>
+                <td className="flex flex-wrap gap-2">
+                  {c.status === "ATIVO" ? (
+                    <>
+                      <form action={revogarConsentimentoAction.bind(null, c.id)}>
+                        <button className="text-xs text-[var(--muted)]" type="submit">
+                          Revogar
+                        </button>
+                      </form>
+                      <form action={solicitarExclusaoAction.bind(null, c.id)}>
+                        <button className="text-xs text-[var(--quartz)]" type="submit">
+                          Pedido exclusão
+                        </button>
+                      </form>
+                    </>
+                  ) : null}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="mt-3 text-xs text-[var(--muted)]">
+          TODO: exportação de dados do titular e exclusão efetiva com retenção legal.
+        </p>
+      </section>
     </div>
   );
 }

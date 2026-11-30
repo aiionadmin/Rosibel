@@ -40,6 +40,9 @@ model Empresa {
   medicoes           Medicao[]
   comissaoRegras     ComissaoRegra[]
   comissaoLancamentos ComissaoLancamento[]
+  pontos             PontoRegistro[]
+  consentimentosLgpd ConsentimentoLgpd[]
+  monitoresTv        MonitorTv[]
 }
 
 model Usuario {
@@ -564,8 +567,56 @@ model Funcionario {
   updatedAt   DateTime  @updatedAt
   deletedAt   DateTime?
 
-  empresa     Empresa      @relation(fields: [empresaId], references: [id])
+  empresa     Empresa         @relation(fields: [empresaId], references: [id])
   epiEntregas EpiEntrega[]
+  pontos      PontoRegistro[]
+}
+
+model PontoRegistro {
+  id            String   @id @default(cuid())
+  empresaId     String
+  funcionarioId String
+  tipo          String // ENTRADA, SAIDA, INTERVALO_INICIO, INTERVALO_FIM
+  registradoEm  DateTime @default(now())
+  origem        String   @default("APP") // APP, RELOGIO_IMPORT
+  observacao    String?
+
+  empresa     Empresa     @relation(fields: [empresaId], references: [id])
+  funcionario Funcionario @relation(fields: [funcionarioId], references: [id], onDelete: Cascade)
+
+  @@index([empresaId, registradoEm])
+}
+
+model ConsentimentoLgpd {
+  id          String   @id @default(cuid())
+  empresaId   String
+  titularNome String
+  titularDoc  String?
+  finalidade  String
+  baseLegal   String   @default("CONSENTIMENTO")
+  status      String   @default("ATIVO") // ATIVO, REVOGADO, EXCLUSAO_SOLICITADA, EXCLUIDO
+  coletadoEm  DateTime @default(now())
+  revogadoEm  DateTime?
+  observacoes String?
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
+
+  @@index([empresaId])
+}
+
+model MonitorTv {
+  id          String   @id @default(cuid())
+  empresaId   String
+  nome        String
+  token       String   @unique
+  telasJson   String   // ["operacao","producao","metas",...]
+  segundosPorTela Int  @default(12)
+  ocultarFinanceiro Boolean @default(true)
+  ativo       Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
 }
 
 model EpiEntrega {

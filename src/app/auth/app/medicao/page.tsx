@@ -4,6 +4,8 @@ import { getSession } from "@/lib/session";
 import { canAccess } from "@/lib/rbac";
 import { createMedicaoAction } from "./actions";
 import { CroquiPad } from "@/components/medicao/CroquiPad";
+import { OfflineMedicaoBar } from "@/components/medicao/OfflineMedicao";
+import { SignaturePad } from "@/components/medicao/SignaturePad";
 
 export default async function MedicaoPage() {
   const session = await getSession();
@@ -40,7 +42,13 @@ export default async function MedicaoPage() {
         </p>
       </header>
 
-      <form action={createMedicaoAction} className="rp-card grid gap-4 p-4 lg:grid-cols-2">
+      <OfflineMedicaoBar formId="form-medicao" />
+
+      <form
+        id="form-medicao"
+        action={createMedicaoAction}
+        className="rp-card grid gap-4 p-4 lg:grid-cols-2"
+      >
         <div className="grid gap-3 self-start">
           <h2 className="font-display text-xl font-black uppercase">Nova ficha</h2>
           <label className="grid gap-1">
@@ -87,18 +95,26 @@ export default async function MedicaoPage() {
             </label>
           </div>
           <label className="grid gap-1">
-            <span className="font-mono-label text-[var(--muted)]">Assinatura (nome)</span>
-            <input className="rp-input" name="assinaturaCliente" placeholder="Cliente confirma medidas" />
+            <span className="font-mono-label text-[var(--muted)]">Nome do cliente</span>
+            <input className="rp-input" name="assinaturaCliente" placeholder="Quem assina" />
           </label>
+          <div>
+            <div className="font-mono-label mb-1 text-[var(--muted)]">Assinatura (canvas)</div>
+            <SignaturePad name="assinaturaDataUrl" />
+          </div>
           <label className="grid gap-1">
             <span className="font-mono-label text-[var(--muted)]">Observações</span>
             <textarea className="rp-input" name="observacoes" rows={2} />
+          </label>
+          <label className="grid gap-1">
+            <span className="font-mono-label text-[var(--muted)]">Fotos (offline: ficam na fila)</span>
+            <input className="rp-input" type="file" name="fotos" accept="image/*" multiple capture="environment" />
           </label>
           <button className="rp-btn rp-btn-primary" type="submit">
             Salvar medição
           </button>
           <p className="text-xs text-[var(--muted)]">
-            TODO: sync offline completo (fila IndexedDB) e fotos da câmera em lote.
+            Sem rede: use “Salvar offline”. Ao voltar online, a fila sincroniza sozinha.
           </p>
         </div>
         <div>

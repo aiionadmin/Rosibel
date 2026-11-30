@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { canAccess, canSeeRh } from "@/lib/rbac";
 import { brl } from "@/lib/format";
-import { createFuncionarioAction } from "./actions";
+import { baterPontoAction, createFuncionarioAction } from "./actions";
 
 export default async function RhPage() {
   const session = await getSession();
@@ -11,28 +11,75 @@ export default async function RhPage() {
   if (!canAccess(session.perfil, "rh") || !canSeeRh(session.perfil)) {
     return <p className="text-[var(--muted)]">Dados de RH restritos.</p>;
   }
-  const funcs = await prisma.funcionario.findMany({
-    where: { empresaId: session.empresaId, deletedAt: null },
-    include: { epiEntregas: true },
-    orderBy: { nome: "asc" },
-  });
+
+  const [funcs, pontos] = await Promise.all([
+    prisma.funcionario.findMany({
+      where: { empresaId: session.empresaId, deletedAt: null },
+      include: { epiEntregas: true },
+      orderBy: { nome: "asc" },
+    }),
+    prisma.pontoRegistro.findMany({
+      where: { empresaId: session.empresaId },
+      include: { funcionario: true },
+      orderBy: { registradoEm: "desc" },
+      take: 30,
+    }),
+  ]);
+
   return (
     <div className="grid gap-6">
       <header>
         <h1 className="font-display text-3xl font-black uppercase">RH</h1>
-        <p className="mt-1 text-sm text-[var(--muted)]">Funcionários, EPIs, ponto e férias.</p>
+        <p className="mt-1 text-sm text-[var(--muted)]">Funcionários, ponto, EPIs.</p>
       </header>
+
       <form action={createFuncionarioAction} className="rp-card grid gap-2 p-4 sm:grid-cols-3">
         <input className="rp-input" name="nome" placeholder="Nome" required />
         <input className="rp-input" name="cargo" placeholder="Cargo" required />
         <input className="rp-input" name="setor" placeholder="Setor" required />
         <input className="rp-input" name="salario" type="number" placeholder="Salário" />
         <input className="rp-input" name="pin" placeholder="PIN 4 dígitos" maxLength={4} />
-        <button className="rp-btn rp-btn-primary" type="submit">Incluir</button>
+        <button className="rp-btn rp-btn-primary" type="submit">
+          Incluir
+        </button>
       </form>
+
+      <section className="rp-card p-4">
+        <h2 className="font-display mb-2 text-xl font-black uppercase">Bater ponto</h2>
+        <form action={baterPontoAction} className="flex flex-wrap gap-2">
+          <select className="rp-input max-w-xs" name="funcionarioId" required>
+            {funcs.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.nome}
+              </option>
+            ))}
+          </select>
+          <select className="rp-input max-w-[200px]" name="tipo" defaultValue="ENTRADA">
+            <option value="ENTRADA">Entrada</option>
+            <option value="SAIDA">Saída</option>
+            <option value="INTERVALO_INICIO">Intervalo início</option>
+            <option value="INTERVALO_FIM">Intervalo fim</option>
+          </select>
+          <button className="rp-btn rp-btn-primary" type="submit">
+            Registrar
+          </button>
+        </form>
+        <p className="mt-2 text-xs text-[var(--muted)]">TODO: importação do relógio de ponto / eSocial.</p>
+      </section>
+
       <section className="rp-card overflow-x-auto p-4">
+        <h2 className="font-display mb-2 text-xl font-black uppercase">Funcionários</h2>
         <table className="table-erp">
-          <thead><tr><th>Nome</th><th>Cargo</th><th>Setor</th><th>Salário</th><th>EPIs</th><th>PIN</th></tr></thead>
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>Cargo</th>
+              <th>Setor</th>
+              <th>Salário</th>
+              <th>EPIs</th>
+              <th>PIN</th>
+            </tr>
+          </thead>
           <tbody>
             {funcs.map((f) => (
               <tr key={f.id}>
@@ -47,7 +94,30 @@ export default async function RhPage() {
           </tbody>
         </table>
       </section>
-      <p className="text-xs text-[var(--muted)]">TODO: ponto/relogio, férias coletivas ligadas à produção, ASO, bônus/ônus.</p>
+
+      <section className="rp-card overflow-x-auto p-4">
+        <h2 className="font-display mb-2 text-xl font-black uppercase">Últimos pontos</h2>
+        <table className="table-erp">
+          <thead>
+            <tr>
+              <th>Quando</th>
+              <th>Funcionário</th>
+              <th>Tipo</th>
+              <th>Origem</th>
+            </tr>
+          </thead>
+          <tbody>
+            {pontos.map((p) => (
+              <tr key={p.id}>
+                <td>{p.registradoEm.toLocaleString("pt-BR")}</td>
+                <td>{p.funcionario.nome}</td>
+                <td>{p.tipo}</td>
+                <td>{p.origem}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
     </div>
   );
 }
