@@ -29,7 +29,7 @@ export default async function ConfigPage() {
 
       <section className="rp-card overflow-x-auto p-4">
         <h2 className="font-display mb-2 text-xl font-black uppercase">Usuários</h2>
-        <table className="table-erp">
+        <table className="table-erp table-responsive-cards">
           <thead>
             <tr>
               <th>Nome</th>
@@ -54,7 +54,7 @@ export default async function ConfigPage() {
       </section>
       <section className="rp-card overflow-x-auto p-4">
         <h2 className="font-display mb-2 text-xl font-black uppercase">Etapas do Kanban</h2>
-        <table className="table-erp">
+        <table className="table-erp table-responsive-cards">
           <thead>
             <tr>
               <th>#</th>

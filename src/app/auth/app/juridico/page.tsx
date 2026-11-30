@@ -49,7 +49,7 @@ export default async function JuridicoPage() {
 
       <section className="rp-card overflow-x-auto p-4">
         <h2 className="font-display mb-2 text-xl font-black uppercase">Contratos</h2>
-        <table className="table-erp">
+        <table className="table-erp table-responsive-cards">
           <thead>
             <tr>
               <th>Título</th>
@@ -95,7 +95,7 @@ export default async function JuridicoPage() {
             Abrir pasta
           </button>
         </form>
-        <table className="table-erp">
+        <table className="table-erp table-responsive-cards">
           <thead>
             <tr>
               <th>Título</th>
@@ -141,7 +141,7 @@ export default async function JuridicoPage() {
             Registrar
           </button>
         </form>
-        <table className="table-erp">
+        <table className="table-erp table-responsive-cards">
           <thead>
             <tr>
               <th>Titular</th>

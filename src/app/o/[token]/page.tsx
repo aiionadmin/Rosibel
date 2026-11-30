@@ -45,7 +45,7 @@ export default async function PublicOrcamentoPage({
         ) : null}
 
         <section className="rp-card overflow-x-auto p-4 print:border-black/20 print:bg-white print:text-black">
-          <table className="table-erp">
+          <table className="table-erp table-responsive-cards">
             <thead>
               <tr>
                 <th>Ambiente</th>

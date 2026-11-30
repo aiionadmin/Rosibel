@@ -83,7 +83,7 @@ export default async function RhPage() {
 
       <section className="rp-card overflow-x-auto p-4">
         <h2 className="font-display mb-2 text-xl font-black uppercase">Funcionários</h2>
-        <table className="table-erp">
+        <table className="table-erp table-responsive-cards">
           <thead>
             <tr>
               <th>Nome</th>
@@ -164,7 +164,7 @@ export default async function RhPage() {
 
       <section className="rp-card overflow-x-auto p-4">
         <h2 className="font-display mb-2 text-xl font-black uppercase">Últimos pontos</h2>
-        <table className="table-erp">
+        <table className="table-erp table-responsive-cards">
           <thead>
             <tr>
               <th>Quando</th>

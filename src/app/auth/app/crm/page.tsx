@@ -37,7 +37,7 @@ export default async function CrmPage() {
         <button className="rp-btn rp-btn-primary" type="submit">Salvar contato</button>
       </form>
       <section className="rp-card overflow-x-auto p-4">
-        <table className="table-erp">
+        <table className="table-erp table-responsive-cards">
           <thead>
             <tr><th>Nome</th><th>Tipo</th><th>Telefone</th><th>Cidade</th><th>Negócios</th></tr>
           </thead>

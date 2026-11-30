@@ -152,7 +152,7 @@ export default async function MedicaoPage() {
 
       <section className="rp-card overflow-x-auto p-4">
         <h2 className="font-display mb-2 text-lg font-black uppercase">Agenda (fila)</h2>
-        <table className="table-erp">
+        <table className="table-erp table-responsive-cards">
           <thead>
             <tr>
               <th>Negócio</th>

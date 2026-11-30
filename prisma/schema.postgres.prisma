@@ -319,12 +319,14 @@ model Pedido {
 }
 
 model PedidoItem {
-  id        String @id @default(cuid())
-  pedidoId  String
-  descricao String
-  material  String?
-  areaM2    Float  @default(0)
-  valor     Float  @default(0)
+  id            String @id @default(cuid())
+  pedidoId      String
+  descricao     String
+  material      String?
+  areaM2        Float  @default(0)
+  valor         Float  @default(0)
+  comprimentoCm Float?
+  larguraCm     Float?
 
   pedido Pedido @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
 }

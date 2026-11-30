@@ -74,7 +74,7 @@ export default async function EstoquePage() {
 
       <section className="rp-card overflow-x-auto p-4">
         <h2 className="font-display mb-2 text-xl font-black uppercase">Chapas</h2>
-        <table className="table-erp">
+        <table className="table-erp table-responsive-cards">
           <thead>
             <tr>
               <th>Nº</th>
@@ -124,7 +124,7 @@ export default async function EstoquePage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="rp-card p-4">
           <h2 className="font-display mb-2 text-xl font-black uppercase">Retalhos</h2>
-          <table className="table-erp">
+          <table className="table-erp table-responsive-cards">
             <thead>
               <tr>
                 <th>Material</th>
@@ -147,7 +147,7 @@ export default async function EstoquePage() {
         </section>
         <section className="rp-card p-4">
           <h2 className="font-display mb-2 text-xl font-black uppercase">Insumos</h2>
-          <table className="table-erp">
+          <table className="table-erp table-responsive-cards">
             <thead>
               <tr>
                 <th>Item</th>

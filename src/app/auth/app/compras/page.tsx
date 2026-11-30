@@ -32,7 +32,7 @@ export default async function Page() {
       ) : null}
       <section className="rp-card overflow-x-auto p-4">
         <h2 className="font-display mb-2 text-xl font-black uppercase">Fornecedores</h2>
-        <table className="table-erp">
+        <table className="table-erp table-responsive-cards">
           <thead><tr><th>Nome</th><th>Contato</th><th>Prazo</th></tr></thead>
           <tbody>
             {fornecedores.map((f) => (

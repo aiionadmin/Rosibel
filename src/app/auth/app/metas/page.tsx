@@ -77,7 +77,7 @@ export default async function MetasPage() {
       </section>
       <section className="rp-card overflow-x-auto p-4">
         <h2 className="font-display mb-2 text-xl font-black uppercase">Comprovantes (títulos pagos)</h2>
-        <table className="table-erp">
+        <table className="table-erp table-responsive-cards">
           <thead><tr><th>Descrição</th><th>Pedido</th><th>Valor</th><th>Pago em</th></tr></thead>
           <tbody>
             {titulos.map((t) => (

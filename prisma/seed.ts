@@ -263,12 +263,52 @@ async function main() {
     ],
   });
 
-  const orc = await prisma.orcamento.create({
+  // ORC aceito ↔ PED-001 (Maria) — consistente
+  const orcAceito = await prisma.orcamento.create({
+    data: {
+      empresaId: empresa.id,
+      negocioId: negociosCriados[6].id,
+      autorId: users.VENDEDOR,
+      numero: "ORC-2026-001",
+      versao: 1,
+      status: "ACEITO",
+      tokenPublico: "demo-orc-maria-aceito",
+      aceitoEm: new Date(Date.now() - 5 * 86400000),
+      aceitoNome: "Maria Silva",
+      validadeAte: new Date(Date.now() + 10 * 86400000),
+      frete: 200,
+      instalacao: 400,
+      descontoPct: 0,
+      subtotal: 5000,
+      total: 5600,
+      condicoesPag: "50% sinal + 50% na entrega",
+      pecas: {
+        create: [
+          {
+            ambiente: "Banheiro",
+            tipoPeca: "Bancada",
+            material: "Carrara",
+            acabamento: "Polido",
+            comprimentoCm: 180,
+            larguraCm: 60,
+            areaM2: 1.8,
+            linearBordaM: 4.8,
+            precoM2: 1200,
+            precoLinear: 90,
+            total: 5000,
+          },
+        ],
+      },
+    },
+  });
+
+  // ORC enviado para demo de aceite público (/o/demo-orc-ilha-ana)
+  await prisma.orcamento.create({
     data: {
       empresaId: empresa.id,
       negocioId: negociosCriados[4].id,
       autorId: users.VENDEDOR,
-      numero: "ORC-2026-001",
+      numero: "ORC-2026-002",
       versao: 1,
       status: "ENVIADO",
       tokenPublico: "demo-orc-ilha-ana",
@@ -309,7 +349,7 @@ async function main() {
     data: {
       empresaId: empresa.id,
       negocioId: negociosCriados[6].id,
-      orcamentoId: orc.id,
+      orcamentoId: orcAceito.id,
       numero: "PED-2026-001",
       status: "EM_PRODUCAO",
       valorTotal: 5600,
@@ -319,7 +359,16 @@ async function main() {
       dataPrometida: new Date(Date.now() + 10 * 86400000),
       enderecoInst: "Av. Coronel Benjamim Guimarães, Contagem",
       itens: {
-        create: [{ descricao: "Bancada banheiro mármore", material: "Carrara", areaM2: 1.8, valor: 5600 }],
+        create: [
+          {
+            descricao: "Banheiro · Bancada",
+            material: "Carrara",
+            areaM2: 1.8,
+            valor: 5600,
+            comprimentoCm: 180,
+            larguraCm: 60,
+          },
+        ],
       },
     },
   });
@@ -336,7 +385,16 @@ async function main() {
       tokenPortal: "demo-portal-joao",
       dataPrometida: new Date(Date.now() + 5 * 86400000),
       itens: {
-        create: [{ descricao: "Bancada gourmet granito", material: "Preto São Gabriel", areaM2: 3.2, valor: 8900 }],
+        create: [
+          {
+            descricao: "Bancada gourmet granito",
+            material: "Preto São Gabriel",
+            areaM2: 3.2,
+            valor: 8900,
+            comprimentoCm: 280,
+            larguraCm: 65,
+          },
+        ],
       },
     },
   });

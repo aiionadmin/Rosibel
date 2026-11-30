@@ -74,6 +74,28 @@ export default async function PortalClientePublicoPage({
           </p>
         </section>
 
+        {pedido.entregas.length ? (
+          <section className="rp-card mt-4 p-5">
+            <h2 className="font-display text-xl font-black uppercase">Entrega</h2>
+            <ul className="mt-3 space-y-2 text-sm">
+              {pedido.entregas.map((e) => (
+                <li key={e.id} className="border-b border-white/10 pb-2">
+                  <div>
+                    Status: <b>{e.status}</b>
+                    {e.aceiteAssinado ? " · aceite registrado" : ""}
+                  </div>
+                  <div className="text-[var(--muted)]">
+                    {e.dataAgendada
+                      ? e.dataAgendada.toLocaleDateString("pt-BR")
+                      : "data a combinar"}
+                    {e.freteiro ? ` · ${e.freteiro}` : ""}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
         {projeto ? (
           <section className="rp-card mt-4 p-5">
             <h2 className="font-display text-xl font-black uppercase">Projeto</h2>

@@ -33,7 +33,7 @@ export default async function FiscalPage() {
       <GovStubPanel modulo="fiscal" />
       <section className="rp-card p-4">
         <h2 className="font-display mb-2 text-lg font-black uppercase">Fila de faturamento</h2>
-        <table className="table-erp">
+        <table className="table-erp table-responsive-cards">
           <thead><tr><th>Pedido</th><th>Valor</th><th>Status NF</th><th>Ação</th></tr></thead>
           <tbody>
             {pedidos.map((p) => (

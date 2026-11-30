@@ -50,7 +50,7 @@ export default async function TvAdminPage() {
       </form>
 
       <section className="rp-card overflow-x-auto p-4">
-        <table className="table-erp">
+        <table className="table-erp table-responsive-cards">
           <thead>
             <tr>
               <th>Nome</th>

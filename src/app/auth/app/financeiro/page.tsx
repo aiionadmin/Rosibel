@@ -134,7 +134,7 @@ export default async function FinanceiroPage() {
             Incluir
           </button>
         </form>
-        <table className="table-erp">
+        <table className="table-erp table-responsive-cards">
           <thead>
             <tr>
               <th>Código</th>
@@ -160,7 +160,7 @@ export default async function FinanceiroPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="rp-card overflow-x-auto p-4">
           <h2 className="font-display mb-2 text-xl font-black uppercase">A receber</h2>
-          <table className="table-erp">
+          <table className="table-erp table-responsive-cards">
             <thead>
               <tr>
                 <th>Descrição</th>
@@ -193,7 +193,7 @@ export default async function FinanceiroPage() {
         </section>
         <section className="rp-card overflow-x-auto p-4">
           <h2 className="font-display mb-2 text-xl font-black uppercase">A pagar</h2>
-          <table className="table-erp">
+          <table className="table-erp table-responsive-cards">
             <thead>
               <tr>
                 <th>Descrição</th>
@@ -232,7 +232,7 @@ export default async function FinanceiroPage() {
           Regras ativas:{" "}
           {regras.map((r) => `${r.nome} ${r.percentual}% (${r.base})`).join(" · ") || "nenhuma"}
         </p>
-        <table className="table-erp">
+        <table className="table-erp table-responsive-cards">
           <thead>
             <tr>
               <th>Beneficiário</th>

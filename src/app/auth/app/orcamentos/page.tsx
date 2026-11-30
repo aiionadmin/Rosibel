@@ -66,7 +66,7 @@ export default async function OrcamentosPage() {
 
       <section className="rp-card overflow-x-auto p-4">
         <h2 className="font-display mb-3 text-xl font-black uppercase">Lista</h2>
-        <table className="table-erp">
+        <table className="table-erp table-responsive-cards">
           <thead>
             <tr>
               <th>Número</th>

@@ -67,6 +67,10 @@ export async function apontarPecaAction(
       where: { id: opPecaId },
       data: { status: "EM_ANDAMENTO" },
     });
+    await prisma.ordemProducao.update({
+      where: { id: peca.opId },
+      data: { status: "EM_ANDAMENTO" },
+    });
   } else if (acao === "PAUSAR") {
     await prisma.opPeca.update({ where: { id: opPecaId }, data: { status: "PENDENTE" } });
   } else if (acao === "PROBLEMA") {
@@ -78,6 +82,19 @@ export async function apontarPecaAction(
         where: { id: opPecaId },
         data: { status: "CONCLUIDA", etapaAtual: peca.etapaAtual },
       });
+      const restantes = await prisma.opPeca.count({
+        where: { opId: peca.opId, status: { not: "CONCLUIDA" }, id: { not: opPecaId } },
+      });
+      if (restantes === 0) {
+        await prisma.ordemProducao.update({
+          where: { id: peca.opId },
+          data: { status: "CONCLUIDA" },
+        });
+        await prisma.pedido.updateMany({
+          where: { id: peca.op.pedidoId },
+          data: { status: "EM_EXPEDICAO" },
+        });
+      }
     } else {
       await prisma.opPeca.update({
         where: { id: opPecaId },
@@ -88,6 +105,7 @@ export async function apontarPecaAction(
 
   revalidatePath("/auth/app/producao");
   revalidatePath("/auth/app/chao-fabrica");
+  revalidatePath("/auth/app/pedidos");
 }
 
 export async function createOpFromPedidoAction(pedidoId: string) {
@@ -112,14 +130,19 @@ export async function createOpFromPedidoAction(pedidoId: string) {
         create: pedido.itens.map((i) => ({
           descricao: i.descricao,
           material: i.material,
-          comprimentoCm: 200,
-          larguraCm: 60,
+          comprimentoCm: i.comprimentoCm ?? 200,
+          larguraCm: i.larguraCm ?? 60,
           temBorda: true,
           temFuros: true,
           temMontagem: true,
         })),
       },
     },
+  });
+
+  await prisma.pedido.update({
+    where: { id: pedido.id },
+    data: { status: "EM_PRODUCAO" },
   });
 
   revalidatePath("/auth/app/producao");

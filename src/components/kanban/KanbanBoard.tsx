@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { moveNegocioAction, qualifyNegocioAction } from "@/app/auth/app/kanban/actions";
 import { brl, diasNaEtapa } from "@/lib/format";
 
@@ -41,11 +41,20 @@ export function KanbanBoard({
 }) {
   const [cards, setCards] = useState(initial);
   const [filter, setFilter] = useState("");
-  const [setor, setSetor] = useState("TODOS");
+  const [setor, setSetor] = useState("COMERCIAL");
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [dragId, setDragId] = useState<string | null>(null);
+
+  // Desktop: show all sectors by default; phone stays on Comercial for swipeable columns
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const sync = () => setSetor(mq.matches ? "TODOS" : "COMERCIAL");
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   const visibleEtapas = useMemo(() => {
     return etapas

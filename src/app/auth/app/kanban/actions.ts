@@ -53,6 +53,46 @@ export async function moveNegocioAction(negocioId: string, paraEtapaId: string) 
     }),
   ]);
 
+  // FECHADO: se há orçamento ACEITO/ENVIADO sem pedido, gerar pedido
+  if (etapa.codigo === "FECHADO" || etapa.codigo === "VENDA") {
+    const orc = await prisma.orcamento.findFirst({
+      where: {
+        empresaId: session.empresaId,
+        negocioId,
+        status: { in: ["ACEITO", "ENVIADO", "APROVADO"] },
+      },
+      orderBy: { updatedAt: "desc" },
+    });
+    if (orc) {
+      const { createPedidoFromOrcamento } = await import("@/lib/pedido-from-orcamento");
+      await createPedidoFromOrcamento(orc.id, { aceitoNome: session.nome || "Kanban" });
+    }
+  }
+
+  // ENTREGA: garantir entrega agendada se já existe pedido
+  if (etapa.codigo === "ENTREGA" || etapa.codigo === "EXP_CONF" || etapa.codigo === "INSTALACAO") {
+    const pedido = await prisma.pedido.findFirst({
+      where: { empresaId: session.empresaId, negocioId, deletedAt: null },
+      include: { entregas: true },
+    });
+    if (pedido && !pedido.entregas.length) {
+      await prisma.entrega.create({
+        data: {
+          empresaId: session.empresaId,
+          pedidoId: pedido.id,
+          dataAgendada: pedido.dataPrometida || new Date(Date.now() + 3 * 86400000),
+          freteiro: "A definir",
+          valorFrete: 0,
+          status: "AGENDADA",
+        },
+      });
+      await prisma.pedido.update({
+        where: { id: pedido.id },
+        data: { status: "EM_EXPEDICAO" },
+      });
+    }
+  }
+
   await audit({
     empresaId: session.empresaId,
     usuarioId: session.id,
@@ -64,6 +104,8 @@ export async function moveNegocioAction(negocioId: string, paraEtapaId: string) 
 
   revalidatePath("/auth/app/kanban");
   revalidatePath("/auth/app");
+  revalidatePath("/auth/app/pedidos");
+  revalidatePath("/auth/app/logistica");
   return { ok: true };
 }
 

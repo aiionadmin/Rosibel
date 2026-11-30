@@ -135,4 +135,7 @@ export async function acceptOrcamentoAction(id: string) {
   revalidatePath("/auth/app/orcamentos");
   revalidatePath("/auth/app/pedidos");
   revalidatePath("/auth/app/financeiro");
+  revalidatePath("/auth/app/kanban");
+  revalidatePath("/auth/app/portal");
+  revalidatePath("/auth/app/projetos");
 }
