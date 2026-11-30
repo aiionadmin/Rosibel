@@ -5,7 +5,13 @@ import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/session";
 import { canAccess } from "@/lib/rbac";
 import { packRectangles } from "@/lib/nesting";
-import { LPolygon, packFreeform, packFreeformNfp, rectPolygon } from "@/lib/nfp";
+import {
+  LPolygon,
+  packFreeform,
+  packFreeformConcave,
+  packFreeformNfp,
+  rectPolygon,
+} from "@/lib/nfp";
 
 export async function otimizarPlanoAction(formData: FormData) {
   const session = await requireSession();
@@ -171,6 +177,63 @@ export async function otimizarNfpGeometricoAction(formData: FormData) {
         algoritmo: result.algoritmo,
         grainAxis: "none",
         defects: [{ x: sheetW - 40, y: sheetH - 40, w: 30, h: 30 }],
+        mmExport: result.mmExport,
+        pecas: result.placements.map((p) => ({
+          id: p.id,
+          x: p.bbox.x,
+          y: p.bbox.y,
+          w: p.bbox.w,
+          h: p.bbox.h,
+          rot: p.rotation,
+          label: p.label,
+          polygon: p.points,
+        })),
+        unplaced: result.unplaced.map((u) => u.id),
+        sheets: 1,
+      }),
+    },
+  });
+
+  revalidatePath("/auth/app/plano-corte");
+}
+
+/** NFP côncavo starter (ear-clip + Minkowski das partes). */
+export async function otimizarNfpConcavoAction(formData: FormData) {
+  const session = await requireSession();
+  if (!canAccess(session.perfil, "plano-corte")) throw new Error("FORBIDDEN");
+
+  const sheetW = Number(formData.get("sheetW") || 340);
+  const sheetH = Number(formData.get("sheetH") || 220);
+  const nome = String(formData.get("nome") || "Plano NFP côncavo");
+
+  const result = packFreeformConcave(
+    [
+      { id: "L1", points: LPolygon(210, 55, 170, 55), label: "Bancada L", rotations: [0, 180] },
+      { id: "L2", points: LPolygon(150, 48, 130, 48), label: "Cantoneira L", rotations: [0, 90, 180, 270] },
+      { id: "U1", points: [
+        { x: 0, y: 0 }, { x: 180, y: 0 }, { x: 180, y: 50 }, { x: 140, y: 50 },
+        { x: 140, y: 20 }, { x: 40, y: 20 }, { x: 40, y: 50 }, { x: 0, y: 50 },
+      ], label: "Canal U", rotations: [0, 180] },
+      { id: "R1", points: rectPolygon(80, 40), label: "Soleira" },
+    ],
+    sheetW,
+    sheetH,
+    2,
+    [{ x: sheetW - 35, y: 10, w: 25, h: 25 }],
+  );
+
+  await prisma.planoCorte.create({
+    data: {
+      empresaId: session.empresaId,
+      nome,
+      status: "RASCUNHO",
+      aproveitamento: result.aproveitamento,
+      dadosJson: JSON.stringify({
+        chapa: { w: sheetW, h: sheetH },
+        algoritmo: result.algoritmo,
+        concaveParts: result.concaveParts,
+        grainAxis: "none",
+        defects: [{ x: sheetW - 35, y: 10, w: 25, h: 25 }],
         mmExport: result.mmExport,
         pecas: result.placements.map((p) => ({
           id: p.id,

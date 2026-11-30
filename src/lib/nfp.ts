@@ -437,3 +437,215 @@ export function exportPlacementsMm(placements: FreeformPlacement[], scaleCmToMm 
   }
   return lines.join("\n");
 }
+
+export function isConvexPolygon(pts: Pt[]): boolean {
+  if (pts.length < 3) return false;
+  let sign = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i];
+    const b = pts[(i + 1) % pts.length];
+    const c = pts[(i + 2) % pts.length];
+    const cross = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
+    if (Math.abs(cross) < 1e-9) continue;
+    const s = cross > 0 ? 1 : -1;
+    if (sign === 0) sign = s;
+    else if (s !== sign) return false;
+  }
+  return true;
+}
+
+/**
+ * Decomposição côncava → convexos (ear clipping).
+ * Starter: funciona para polígonos simples sem buracos.
+ */
+export function decomposeConcave(pts: Pt[]): Pt[][] {
+  const poly = [...pts];
+  if (poly.length < 3) return [poly];
+  if (isConvexPolygon(poly)) return [poly];
+
+  const cross = (o: Pt, a: Pt, b: Pt) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  // ensure CCW
+  let area2 = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const p = poly[i];
+    const q = poly[(i + 1) % poly.length];
+    area2 += p.x * q.y - q.x * p.y;
+  }
+  if (area2 < 0) poly.reverse();
+
+  const ears: Pt[][] = [];
+  let guard = 0;
+  const verts = poly.map((p) => ({ ...p }));
+  while (verts.length > 3 && guard++ < 500) {
+    let clipped = false;
+    for (let i = 0; i < verts.length; i++) {
+      const prev = verts[(i - 1 + verts.length) % verts.length];
+      const curr = verts[i];
+      const next = verts[(i + 1) % verts.length];
+      if (cross(prev, curr, next) <= 0) continue; // not convex ear tip
+      // no other point inside triangle
+      let inside = false;
+      for (let j = 0; j < verts.length; j++) {
+        if (j === i || j === (i - 1 + verts.length) % verts.length || j === (i + 1) % verts.length) {
+          continue;
+        }
+        const pt = verts[j];
+        if (
+          pointInPolygon(pt, [prev, curr, next]) ||
+          (Math.abs(cross(prev, curr, pt)) < 1e-9 && onSeg(prev, curr, pt))
+        ) {
+          // pointInPolygon already; also skip boundary loosely
+        }
+        const b0 = cross(prev, curr, pt);
+        const b1 = cross(curr, next, pt);
+        const b2 = cross(next, prev, pt);
+        if ((b0 >= 0 && b1 >= 0 && b2 >= 0) || (b0 <= 0 && b1 <= 0 && b2 <= 0)) {
+          if (Math.abs(b0) + Math.abs(b1) + Math.abs(b2) > 1e-9) {
+            inside = true;
+            break;
+          }
+        }
+      }
+      if (inside) continue;
+      ears.push([prev, curr, next]);
+      verts.splice(i, 1);
+      clipped = true;
+      break;
+    }
+    if (!clipped) break;
+  }
+  if (verts.length >= 3) ears.push([...verts]);
+  return ears.length ? ears : [pts];
+}
+
+/**
+ * NFP côncavo starter: decompõe em convexos, une NFPs Minkowski das partes,
+ * gera candidatos na união das bordas; colisão final usa polígono original.
+ */
+export function concaveNfpCandidates(stationary: Pt[], orbiting: Pt[], samplesPerEdge = 3): Pt[] {
+  const partsA = decomposeConcave(stationary);
+  const partsB = decomposeConcave(orbiting);
+  const candidates: Pt[] = [];
+  for (const a of partsA) {
+    for (const b of partsB) {
+      const nfp = convexNfp(a, b);
+      candidates.push(...nfpCandidateOffsets(nfp, samplesPerEdge));
+    }
+  }
+  // also sample along stationary edges (orbit reference at vertices of orbiting)
+  const orb = normalizeOrigin(orbiting);
+  const oref = orb[0] || { x: 0, y: 0 };
+  for (let i = 0; i < stationary.length; i++) {
+    const p = stationary[i];
+    const q = stationary[(i + 1) % stationary.length];
+    for (let s = 0; s <= samplesPerEdge; s++) {
+      const t = s / samplesPerEdge;
+      const edge = { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t };
+      candidates.push({ x: edge.x - oref.x, y: edge.y - oref.y });
+    }
+  }
+  return candidates;
+}
+
+/**
+ * Packing NFP côncavo: candidatos via decomposição + validação poligonal real.
+ */
+export function packFreeformConcave(
+  pieces: FreeformPiece[],
+  sheetW: number,
+  sheetH: number,
+  gap = 2,
+  defects: { x: number; y: number; w: number; h: number }[] = [],
+): FreeformResult & { algoritmo: string; mmExport: string; concaveParts: number } {
+  const defectPolys = defects.map((d) => translatePoints(rectPolygon(d.w, d.h), d.x, d.y));
+  const sorted = [...pieces].sort((a, b) => polygonArea(b.points) - polygonArea(a.points));
+  const placements: FreeformPlacement[] = [];
+  const unplaced: FreeformPiece[] = [];
+  let concaveParts = 0;
+
+  for (const piece of sorted) {
+    const rots = piece.rotations ?? [0, 90, 180, 270];
+    let best: FreeformPlacement | null = null;
+    let bestScore = Infinity;
+    concaveParts += decomposeConcave(piece.points).length;
+
+    for (const rot of rots) {
+      const local = normalizeOrigin(rotatePoints(piece.points, rot));
+      const bb = bboxOf(local);
+      if (bb.w + gap * 2 > sheetW || bb.h + gap * 2 > sheetH) continue;
+
+      const candidates: Pt[] = [{ x: gap, y: gap }];
+      for (let x = gap; x <= sheetW - bb.w - gap + 1e-6; x += Math.max(8, bb.w / 3)) {
+        candidates.push({ x, y: gap });
+      }
+      for (const pl of placements) {
+        candidates.push(
+          ...concaveNfpCandidates(inflate(pl.points, gap), local, 4).map((c) => ({
+            x: c.x,
+            y: c.y,
+          })),
+        );
+      }
+
+      for (const c of candidates) {
+        const x = Math.max(gap, Math.min(sheetW - bb.w - gap, c.x));
+        const y = Math.max(gap, Math.min(sheetH - bb.h - gap, c.y));
+        const world = translatePoints(local, x, y);
+        if (
+          world.some(
+            (p) =>
+              p.x < gap - 1e-6 ||
+              p.y < gap - 1e-6 ||
+              p.x > sheetW - gap + 1e-6 ||
+              p.y > sheetH - gap + 1e-6,
+          )
+        ) {
+          continue;
+        }
+        let hit = false;
+        for (const pl of placements) {
+          if (polygonsOverlap(inflate(world, gap / 2), inflate(pl.points, gap / 2))) {
+            hit = true;
+            break;
+          }
+        }
+        if (hit) continue;
+        for (const d of defectPolys) {
+          if (polygonsOverlap(world, d)) {
+            hit = true;
+            break;
+          }
+        }
+        if (hit) continue;
+        const score = y * sheetW + x;
+        if (score < bestScore) {
+          bestScore = score;
+          best = {
+            id: piece.id,
+            x,
+            y,
+            rotation: rot,
+            points: world,
+            label: piece.label,
+            bbox: { x, y, w: bb.w, h: bb.h },
+          };
+        }
+      }
+    }
+
+    if (best) placements.push(best);
+    else unplaced.push(piece);
+  }
+
+  const used = placements.reduce((s, p) => s + polygonArea(p.points), 0);
+  const total = sheetW * sheetH;
+  return {
+    placements,
+    unplaced,
+    usedArea: used,
+    aproveitamento: total ? Math.round((used / total) * 1000) / 10 : 0,
+    algoritmo: "nfp-concave-decompose-starter",
+    mmExport: exportPlacementsMm(placements),
+    concaveParts,
+  };
+}

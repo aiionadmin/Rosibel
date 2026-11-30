@@ -34,6 +34,19 @@ Hoje o ERP roda em **SQLite** (`DATABASE_URL=file:./dev.db`) para demo local sem
 
 Não há dual-write automático. Migração de dados: reseed ou ETL pontual. RLS multiempresa depende de `empresa_id` já presente em todas as tabelas de negócio.
 
+## Dry-run (sem Postgres)
+
+```bash
+npm run db:pg:dry-run
+```
+
+O script `scripts/postgres-migrate-dry-run.ts`:
+
+1. Confere `schema.postgres.prisma` + `rls-starter.sql`
+2. Roda `prisma validate` no schema Postgres (URL dummy)
+3. Lê contagens do SQLite local
+4. Imprime checklist de migração **sem** conectar a um Postgres real
+
 ## Auth
 
 O ERP usa JWT próprio (cookie httpOnly), não Supabase Auth. RLS no Postgres só protege acesso direto ao banco; a app continua filtrando por `session.empresaId`.

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { canAccess } from "@/lib/rbac";
 import { brl } from "@/lib/format";
+import { GovStubPanel } from "@/components/GovStubPanel";
 
 export default async function FiscalPage() {
   const session = await getSession();
@@ -17,10 +18,19 @@ export default async function FiscalPage() {
 
   return (
     <div className="grid gap-6">
-      <header>
-        <h1 className="font-display text-3xl font-black uppercase">Fiscal</h1>
-        <p className="mt-1 text-sm text-[var(--muted)]">NF-e / NFS-e via emissor homologado.</p>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-3xl font-black uppercase">Fiscal</h1>
+          <p className="mt-1 text-sm text-[var(--muted)]">NF-e / NFS-e via emissor homologado.</p>
+        </div>
+        <a className="rp-btn rp-btn-ghost text-sm" href="/auth/app/fiscal/sped">
+          SPED (rascunho)
+        </a>
+        <a className="rp-btn rp-btn-ghost text-sm" href="/api/gov/sped">
+          Download .txt
+        </a>
       </header>
+      <GovStubPanel modulo="fiscal" />
       <section className="rp-card p-4">
         <h2 className="font-display mb-2 text-lg font-black uppercase">Fila de faturamento</h2>
         <table className="table-erp">

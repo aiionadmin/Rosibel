@@ -10,6 +10,7 @@ import {
   revogarConsentimentoAction,
   solicitarExclusaoAction,
 } from "./actions";
+import { GovStubPanel } from "@/components/GovStubPanel";
 
 export default async function JuridicoPage() {
   const session = await getSession();
@@ -35,10 +36,16 @@ export default async function JuridicoPage() {
 
   return (
     <div className="grid gap-6">
-      <header>
-        <h1 className="font-display text-3xl font-black uppercase">Jurídico</h1>
-        <p className="mt-1 text-sm text-[var(--muted)]">Contratos, prazos e LGPD.</p>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-3xl font-black uppercase">Jurídico</h1>
+          <p className="mt-1 text-sm text-[var(--muted)]">Contratos, prazos e LGPD.</p>
+        </div>
+        <a className="rp-btn rp-btn-ghost text-sm" href="/auth/app/juridico/pje">
+          Protocolos PJe (stub)
+        </a>
       </header>
+      <GovStubPanel modulo="juridico" />
 
       <section className="rp-card overflow-x-auto p-4">
         <h2 className="font-display mb-2 text-xl font-black uppercase">Contratos</h2>

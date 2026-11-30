@@ -21,6 +21,10 @@ export function BancadaEditor({
   const [saia, setSaia] = useState(8);
   const [frontao, setFrontao] = useState(10);
   const [textura, setTextura] = useState("#4a4a4a");
+  const [furos, setFuros] = useState(0);
+  const [recortes, setRecortes] = useState(0);
+  const precoFuro = 45;
+  const precoRecorte = 180;
 
   const geo = useMemo(
     () =>
@@ -41,7 +45,9 @@ export function BancadaEditor({
   const total =
     Math.round(
       (areaFinal * precoM2 +
-        (geo.linearBordaM + geo.linearSaiaM + geo.linearFrontaoM) * precoLinear) *
+        (geo.linearBordaM + geo.linearSaiaM + geo.linearFrontaoM) * precoLinear +
+        furos * precoFuro +
+        recortes * precoRecorte) *
         100,
     ) / 100;
 
@@ -109,6 +115,20 @@ export function BancadaEditor({
             <span className="font-mono-label text-[var(--muted)]">Textura</span>
             <input className="rp-input h-10" type="color" value={textura} onChange={(e) => setTextura(e.target.value)} />
           </label>
+          <label className="grid gap-1 text-xs">
+            <span className="font-mono-label text-[var(--muted)]">Furos</span>
+            <input className="rp-input" type="number" min={0} value={furos} onChange={(e) => setFuros(Number(e.target.value))} />
+          </label>
+          <label className="grid gap-1 text-xs">
+            <span className="font-mono-label text-[var(--muted)]">Recortes</span>
+            <input
+              className="rp-input"
+              type="number"
+              min={0}
+              value={recortes}
+              onChange={(e) => setRecortes(Number(e.target.value))}
+            />
+          </label>
         </div>
 
         <svg
@@ -134,7 +154,10 @@ export function BancadaEditor({
             Linear borda {geo.linearBordaM} m · saia {geo.linearSaiaM} m · frontão {geo.linearFrontaoM} m
           </div>
           <div className="text-[var(--quartz)]">Estimativa: {brl(total)}</div>
-          <p className="text-xs">Use estes valores no formulário de orçamento ao lado. Cubas/furos: TODO no editor.</p>
+          <p className="text-xs">
+            Furos/recortes na estimativa ({furos}×{brl(precoFuro)} / {recortes}×{brl(precoRecorte)}). Posição
+            geométrica dos furos no 3D: TODO.
+          </p>
         </div>
       </div>
       <BancadaPreview3D

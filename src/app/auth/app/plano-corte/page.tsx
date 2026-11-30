@@ -5,6 +5,7 @@ import { canAccess } from "@/lib/rbac";
 import {
   aprovarPlanoAction,
   otimizarNfpAction,
+  otimizarNfpConcavoAction,
   otimizarNfpGeometricoAction,
   otimizarPlanoAction,
 } from "./actions";
@@ -80,13 +81,28 @@ export default async function PlanoCortePage() {
           NFP Minkowski (convex approx) + export mm
         </h2>
         <p className="text-xs text-[var(--muted)] sm:col-span-4">
-          Soma de Minkowski no hull convexo + validação poligonal. NFP côncavo exato industrial: evolução.
+          Soma de Minkowski no hull convexo + validação poligonal.
         </p>
         <input className="rp-input" name="nome" defaultValue="Plano NFP Minkowski" />
         <input className="rp-input" name="sheetW" type="number" defaultValue={320} />
         <input className="rp-input" name="sheetH" type="number" defaultValue={200} />
         <button className="rp-btn rp-btn-primary" type="submit">
           Gerar NFP geométrico
+        </button>
+      </form>
+
+      <form action={otimizarNfpConcavoAction} className="rp-card grid gap-2 p-4 sm:grid-cols-4">
+        <h2 className="font-display text-lg font-black uppercase sm:col-span-4">
+          NFP côncavo starter (ear-clip)
+        </h2>
+        <p className="text-xs text-[var(--muted)] sm:col-span-4">
+          Decompõe L/U em convexos, NFP por partes, colisão no polígono original. Industrial com furos: TODO.
+        </p>
+        <input className="rp-input" name="nome" defaultValue="Plano NFP côncavo" />
+        <input className="rp-input" name="sheetW" type="number" defaultValue={340} />
+        <input className="rp-input" name="sheetH" type="number" defaultValue={220} />
+        <button className="rp-btn rp-btn-primary" type="submit">
+          Gerar NFP côncavo
         </button>
       </form>
 

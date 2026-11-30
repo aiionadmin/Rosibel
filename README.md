@@ -29,6 +29,12 @@ npm run dev
 
 Caminho de migração e RLS: [`docs/postgres.md`](docs/postgres.md). Schema espelho: `prisma/schema.postgres.prisma`.
 
+```bash
+npm run db:pg:dry-run   # valida schema + checklist sem Postgres remoto
+```
+
+Stubs SPED/eSocial/PJe: [`docs/integracoes-gov.md`](docs/integracoes-gov.md).
+
 ## Testes
 
 ```bash

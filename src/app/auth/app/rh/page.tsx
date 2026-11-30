@@ -10,6 +10,7 @@ import {
   updateAsoFeriasAction,
 } from "./actions";
 import { capacidadeProducao } from "@/lib/ferias-producao";
+import { GovStubPanel } from "@/components/GovStubPanel";
 
 export default async function RhPage() {
   const session = await getSession();
@@ -35,10 +36,16 @@ export default async function RhPage() {
 
   return (
     <div className="grid gap-6">
-      <header>
-        <h1 className="font-display text-3xl font-black uppercase">RH</h1>
-        <p className="mt-1 text-sm text-[var(--muted)]">Funcionários, ponto, EPIs.</p>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-3xl font-black uppercase">RH</h1>
+          <p className="mt-1 text-sm text-[var(--muted)]">Funcionários, ponto, EPIs.</p>
+        </div>
+        <a className="rp-btn rp-btn-ghost text-sm" href="/auth/app/rh/esocial">
+          Envelope eSocial (stub)
+        </a>
       </header>
+      <GovStubPanel modulo="rh" />
 
       <form action={createFuncionarioAction} className="rp-card grid gap-2 p-4 sm:grid-cols-3">
         <input className="rp-input" name="nome" placeholder="Nome" required />

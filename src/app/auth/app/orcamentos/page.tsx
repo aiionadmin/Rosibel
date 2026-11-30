@@ -43,6 +43,10 @@ export default async function OrcamentosPage() {
         </p>
       </header>
 
+      <p className="text-xs text-[var(--muted)]">
+        Orçamento expresso por foto/áudio (IA): TODO — requer ORKAI/API externa. Use o editor de bancada abaixo.
+      </p>
+
       <BancadaEditor
         precoM2={precos[0]?.precoM2 ?? 890}
         precoLinear={precos[0]?.precoLinear ?? 120}
