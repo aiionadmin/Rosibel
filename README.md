@@ -43,4 +43,6 @@ npm test
 
 CI GitHub Actions: `.github/workflows/ci.yml` (test + build).
 
+Produção: https://rosibel.leadacademy.com.br (site + ERP). Notas: [`docs/deploy-vps.md`](docs/deploy-vps.md).
+
 Não commitar `.env` nem `prisma/dev.db`. Deploy VPS só sob pedido explícito.

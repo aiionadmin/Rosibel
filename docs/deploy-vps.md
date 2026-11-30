@@ -2,6 +2,8 @@
 
 Produção: **https://rosibel.leadacademy.com.br** · host `206.189.235.229` · Docker Swarm + Traefik (rede `Aiido`).
 
+Status (2026-11-30): stack `rosibel` com `rosibel_site` (nginx) + `rosibel_erp` (Next.js). SQLite em `/var/lib/rosibel-erp/data`. Segredos em `/root/rosibel-erp.env` (não versionar).
+
 ## Arquitetura
 
 | Serviço | Imagem | Função |
