@@ -6,6 +6,7 @@ import { canAccess } from "@/lib/rbac";
 import { apontarPecaAction } from "../producao/actions";
 import { getOperadorFromPin, pinLogoutAction } from "./pin/actions";
 import { QrEtiqueta } from "@/components/producao/QrEtiqueta";
+import { QrScanner } from "@/components/producao/QrScanner";
 
 const POSTOS = ["SEPARACAO", "CORTE", "POLIBORDA", "FUROS", "MEIA_ESQUADRIA", "MONTAGEM", "POLIMENTO"];
 
@@ -82,16 +83,19 @@ export default async function ChaoFabricaPage({
         </div>
       </header>
 
-      <form className="rp-card flex flex-wrap items-end gap-2 p-3">
-        <label className="grid flex-1 gap-1">
-          <span className="font-mono-label text-[var(--muted)]">Abrir por QR / ID da peça</span>
-          <input className="rp-input" name="qr" placeholder="Cole o ID ou escaneie" defaultValue={sp.qr || ""} />
-        </label>
-        <input type="hidden" name="posto" value={posto} />
-        <button className="rp-btn rp-btn-primary" type="submit">
-          Abrir
-        </button>
-      </form>
+      <div className="rp-card grid gap-3 p-3">
+        <form className="flex flex-wrap items-end gap-2" method="get">
+          <label className="grid flex-1 gap-1">
+            <span className="font-mono-label text-[var(--muted)]">Abrir por QR / ID da peça</span>
+            <input className="rp-input" name="qr" placeholder="Cole o ID ou escaneie" defaultValue={sp.qr || ""} />
+          </label>
+          <input type="hidden" name="posto" value={posto} />
+          <button className="rp-btn rp-btn-primary" type="submit">
+            Abrir
+          </button>
+        </form>
+        <QrScanner posto={posto} />
+      </div>
 
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4 lg:grid-cols-7">
         {counts.map((c) => (

@@ -25,4 +25,16 @@ npm run dev
 | financeiro@rosibel.local | demo1234 | Financeiro |
 | rh@rosibel.local | demo1234 | RH |
 
+## Postgres
+
+Caminho de migração e RLS: [`docs/postgres.md`](docs/postgres.md). Schema espelho: `prisma/schema.postgres.prisma`.
+
+## Testes
+
+```bash
+npm test
+```
+
+CI GitHub Actions: `.github/workflows/ci.yml` (test + build).
+
 Não commitar `.env` nem `prisma/dev.db`. Deploy VPS só sob pedido explícito.

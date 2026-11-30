@@ -2,16 +2,25 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { canAccess } from "@/lib/rbac";
-import { aprovarPlanoAction, otimizarPlanoAction } from "./actions";
+import { aprovarPlanoAction, otimizarNfpAction, otimizarPlanoAction } from "./actions";
 import { PlanoMesa } from "@/components/plano/PlanoMesa";
 
 type PlanoDados = {
   chapa: { w: number; h: number };
-  pecas: { id: string; x: number; y: number; w: number; h: number; label?: string }[];
+  pecas: {
+    id: string;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    label?: string;
+    polygon?: { x: number; y: number }[];
+  }[];
   sheets?: number;
   unplaced?: string[];
   defects?: { x: number; y: number; w: number; h: number }[];
   grainAxis?: "x" | "y" | "none";
+  algoritmo?: string;
 };
 
 export default async function PlanoCortePage() {
@@ -36,12 +45,27 @@ export default async function PlanoCortePage() {
       </header>
 
       <form action={otimizarPlanoAction} className="rp-card grid gap-2 p-4 sm:grid-cols-4">
-        <h2 className="font-display text-lg font-black uppercase sm:col-span-4">Otimizar (etapa 2)</h2>
+        <h2 className="font-display text-lg font-black uppercase sm:col-span-4">Otimizar retângulos (etapa 2)</h2>
         <input className="rp-input" name="nome" defaultValue="Plano automático" placeholder="Nome" />
         <input className="rp-input" name="sheetW" type="number" defaultValue={290} placeholder="Chapa W cm" />
         <input className="rp-input" name="sheetH" type="number" defaultValue={180} placeholder="Chapa H cm" />
         <button className="rp-btn rp-btn-primary" type="submit">
           Gerar cenário
+        </button>
+      </form>
+
+      <form action={otimizarNfpAction} className="rp-card grid gap-2 p-4 sm:grid-cols-4">
+        <h2 className="font-display text-lg font-black uppercase sm:col-span-4">
+          Formas livres NFP starter
+        </h2>
+        <p className="text-xs text-[var(--muted)] sm:col-span-4">
+          Bottom-left + colisão poligonal (L + retângulos). NFP geométrico completo / milímetros CNC: TODO.
+        </p>
+        <input className="rp-input" name="nome" defaultValue="Plano NFP starter" placeholder="Nome" />
+        <input className="rp-input" name="sheetW" type="number" defaultValue={320} />
+        <input className="rp-input" name="sheetH" type="number" defaultValue={200} />
+        <button className="rp-btn rp-btn-primary" type="submit">
+          Gerar NFP
         </button>
       </form>
 
@@ -60,6 +84,7 @@ export default async function PlanoCortePage() {
                 <span className="font-mono-label text-[var(--quartz)]">
                   {pl.status} · {pl.aproveitamento}%
                   {dados?.sheets ? ` · ${dados.sheets} chapa(s)` : ""}
+                  {dados?.algoritmo ? ` · ${dados.algoritmo}` : ""}
                 </span>
                 {pl.status === "RASCUNHO" ? (
                   <form action={aprovarPlanoAction.bind(null, pl.id)}>
@@ -82,6 +107,7 @@ export default async function PlanoCortePage() {
                     w: p.w,
                     h: p.h,
                     label: p.label,
+                    polygon: p.polygon,
                   }))}
                   grainAxis={dados.grainAxis || "x"}
                   defects={defects}
@@ -92,7 +118,7 @@ export default async function PlanoCortePage() {
               <p className="mt-2 text-xs text-red-300">Sem encaixe: {dados.unplaced.join(", ")}</p>
             ) : null}
             <p className="mt-2 text-xs text-[var(--muted)]">
-              NFP formas livres completas: TODO. Vermelho = sobre defeito.
+              Vermelho = sobre defeito. NFP matemático completo ainda é evolução futura.
             </p>
           </article>
         );

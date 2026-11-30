@@ -61,13 +61,26 @@ export default function LoginPage() {
               placeholder="••••••••"
             />
           </label>
+          {state?.needsTotp ? (
+            <label className="grid gap-1.5">
+              <span className="font-mono-label text-[var(--quartz)]">Código 2FA</span>
+              <input
+                className="rp-input"
+                name="totp"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                placeholder="000000"
+                required
+              />
+            </label>
+          ) : null}
           {state?.error ? (
             <p className="text-sm text-red-300" role="alert">
               {state.error}
             </p>
           ) : null}
           <button className="rp-btn rp-btn-primary mt-2" type="submit" disabled={pending}>
-            {pending ? "Entrando…" : "Entrar"}
+            {pending ? "Entrando…" : state?.needsTotp ? "Confirmar 2FA" : "Entrar"}
           </button>
         </form>
 

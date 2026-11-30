@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { brl } from "@/lib/format";
+import { parseTelas } from "@/lib/tv-monitor";
 import { TvRotator } from "./TvRotator";
 
 export default async function TvPublicPage({
@@ -15,7 +16,7 @@ export default async function TvPublicPage({
   if (!monitor) notFound();
 
   const empresaId = monitor.empresaId;
-  const telas = JSON.parse(monitor.telasJson) as string[];
+  const telas = parseTelas(monitor.telasJson);
 
   const [etapas, ops, fat, qualificados] = await Promise.all([
     prisma.etapaKanban.findMany({

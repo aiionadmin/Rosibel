@@ -38,3 +38,22 @@ export async function revogarConsentimentoAction(id: string) {
   });
   revalidatePath("/auth/app/juridico");
 }
+
+export async function createProcessoAction(formData: FormData) {
+  const session = await requireSession();
+  if (!canAccess(session.perfil, "juridico")) throw new Error("FORBIDDEN");
+  const prazo = String(formData.get("prazoProximo") || "");
+  await prisma.processoJuridico.create({
+    data: {
+      empresaId: session.empresaId,
+      titulo: String(formData.get("titulo") || ""),
+      numero: String(formData.get("numero") || "") || null,
+      polo: String(formData.get("polo") || "AUTOR"),
+      contraparte: String(formData.get("contraparte") || "") || null,
+      valorCausa: Number(formData.get("valorCausa") || 0) || null,
+      prazoProximo: prazo ? new Date(prazo) : null,
+      status: "ATIVO",
+    },
+  });
+  revalidatePath("/auth/app/juridico");
+}

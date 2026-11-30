@@ -43,6 +43,8 @@ model Empresa {
   pontos             PontoRegistro[]
   consentimentosLgpd ConsentimentoLgpd[]
   monitoresTv        MonitorTv[]
+  centrosCusto       CentroCusto[]
+  processosJuridicos ProcessoJuridico[]
 }
 
 model Usuario {
@@ -53,6 +55,9 @@ model Usuario {
   senhaHash    String
   perfil       String // ADMIN, GERENTE_COMERCIAL, VENDEDOR, PROJETISTA, GERENTE_PRODUCAO, OPERADOR, INSTALADOR, FINANCEIRO, RH, JURIDICO, CLIENTE
   ativo        Boolean  @default(true)
+  /// TOTP (2FA) — secret base32; só admin habilita no starter
+  totpSecret   String?
+  totpEnabled  Boolean  @default(false)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   deletedAt    DateTime?
@@ -563,6 +568,9 @@ model Funcionario {
   telefone    String?
   ativo       Boolean   @default(true)
   pin         String? // 4 digitos produção
+  asoValidade DateTime?
+  feriasIni   DateTime?
+  feriasFim   DateTime?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   deletedAt   DateTime?
@@ -693,4 +701,40 @@ model Auditoria {
   usuario Usuario? @relation(fields: [usuarioId], references: [id])
 
   @@index([empresaId, createdAt])
+}
+
+/// Plano de contas / centros de custo — starter (export contábil completo TODO)
+model CentroCusto {
+  id        String   @id @default(cuid())
+  empresaId String
+  codigo    String
+  nome      String
+  tipo      String   @default("CUSTO") // RECEITA, CUSTO, DESPESA
+  ativo     Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
+
+  @@unique([empresaId, codigo])
+  @@index([empresaId])
+}
+
+/// Pasta processual — starter in-app (sem tribunal eletrônico)
+model ProcessoJuridico {
+  id          String    @id @default(cuid())
+  empresaId   String
+  numero      String?
+  titulo      String
+  polo        String    @default("AUTOR") // AUTOR, REU, TERCEIRO
+  status      String    @default("ATIVO") // ATIVO, SUSPENSO, ENCERRADO
+  contraparte String?
+  valorCausa  Float?
+  prazoProximo DateTime?
+  observacoes String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
+
+  @@index([empresaId])
 }

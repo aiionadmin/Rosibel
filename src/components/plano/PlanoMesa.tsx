@@ -10,6 +10,7 @@ export type MesaPeca = {
   h: number;
   label?: string;
   locked?: boolean;
+  polygon?: { x: number; y: number }[];
 };
 
 export function PlanoMesa({
@@ -151,21 +152,34 @@ export function PlanoMesa({
         ))}
         {pecas.map((p) => {
           const bad = overlapsDefect(p);
+          const fill = bad ? "rgba(200,80,80,.45)" : "rgba(189,167,125,.35)";
+          const stroke = bad ? "#c66" : "#bda77d";
           return (
             <g key={p.id}>
-              <rect
-                x={p.x}
-                y={p.y}
-                width={p.w}
-                height={p.h}
-                fill={bad ? "rgba(200,80,80,.45)" : "rgba(189,167,125,.35)"}
-                stroke={bad ? "#c66" : "#bda77d"}
-                strokeWidth={1}
-                onPointerDown={(e) => onPointerDown(p.id, e)}
-                style={{ cursor: p.locked ? "not-allowed" : "grab" }}
-              />
+              {p.polygon?.length ? (
+                <polygon
+                  points={p.polygon.map((pt) => `${pt.x},${pt.y}`).join(" ")}
+                  fill={fill}
+                  stroke={stroke}
+                  strokeWidth={1}
+                  onPointerDown={(e) => onPointerDown(p.id, e)}
+                  style={{ cursor: p.locked ? "not-allowed" : "grab" }}
+                />
+              ) : (
+                <rect
+                  x={p.x}
+                  y={p.y}
+                  width={p.w}
+                  height={p.h}
+                  fill={fill}
+                  stroke={stroke}
+                  strokeWidth={1}
+                  onPointerDown={(e) => onPointerDown(p.id, e)}
+                  style={{ cursor: p.locked ? "not-allowed" : "grab" }}
+                />
+              )}
               <text x={p.x + 4} y={p.y + 14} fill="#f6f3ee" fontSize={10}>
-                {p.w}×{p.h}
+                {p.label || `${p.w}×${p.h}`}
               </text>
             </g>
           );

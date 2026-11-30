@@ -56,3 +56,17 @@ export async function pagarComissaoAction(id: string) {
   });
   revalidatePath("/auth/app/financeiro");
 }
+
+export async function createCentroCustoAction(formData: FormData) {
+  const session = await requireSession();
+  if (!canAccess(session.perfil, "financeiro")) throw new Error("FORBIDDEN");
+  await prisma.centroCusto.create({
+    data: {
+      empresaId: session.empresaId,
+      codigo: String(formData.get("codigo") || "").trim().toUpperCase(),
+      nome: String(formData.get("nome") || "").trim(),
+      tipo: String(formData.get("tipo") || "CUSTO"),
+    },
+  });
+  revalidatePath("/auth/app/financeiro");
+}

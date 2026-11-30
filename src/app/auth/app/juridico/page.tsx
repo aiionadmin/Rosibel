@@ -5,6 +5,7 @@ import { canAccess } from "@/lib/rbac";
 import { brl } from "@/lib/format";
 import {
   createConsentimentoAction,
+  createProcessoAction,
   revogarConsentimentoAction,
   solicitarExclusaoAction,
 } from "./actions";
@@ -16,7 +17,7 @@ export default async function JuridicoPage() {
     return <p className="text-[var(--muted)]">Sem permissão.</p>;
   }
 
-  const [contratos, consentimentos] = await Promise.all([
+  const [contratos, consentimentos, processos] = await Promise.all([
     prisma.contratoGeral.findMany({
       where: { empresaId: session.empresaId },
       orderBy: { updatedAt: "desc" },
@@ -24,6 +25,10 @@ export default async function JuridicoPage() {
     prisma.consentimentoLgpd.findMany({
       where: { empresaId: session.empresaId },
       orderBy: { coletadoEm: "desc" },
+    }),
+    prisma.processoJuridico.findMany({
+      where: { empresaId: session.empresaId },
+      orderBy: { updatedAt: "desc" },
     }),
   ]);
 
@@ -63,6 +68,50 @@ export default async function JuridicoPage() {
             ))}
           </tbody>
         </table>
+      </section>
+
+      <section className="rp-card p-4">
+        <h2 className="font-display mb-2 text-xl font-black uppercase">Pasta processual</h2>
+        <form action={createProcessoAction} className="mb-3 grid gap-2 sm:grid-cols-3">
+          <input className="rp-input" name="titulo" placeholder="Título" required />
+          <input className="rp-input" name="numero" placeholder="Nº processo" />
+          <input className="rp-input" name="contraparte" placeholder="Contraparte" />
+          <select className="rp-input" name="polo" defaultValue="AUTOR">
+            <option value="AUTOR">Autor</option>
+            <option value="REU">Réu</option>
+            <option value="TERCEIRO">Terceiro</option>
+          </select>
+          <input className="rp-input" name="valorCausa" type="number" placeholder="Valor causa" />
+          <input className="rp-input" name="prazoProximo" type="date" />
+          <button className="rp-btn rp-btn-primary" type="submit">
+            Abrir pasta
+          </button>
+        </form>
+        <table className="table-erp">
+          <thead>
+            <tr>
+              <th>Título</th>
+              <th>Nº</th>
+              <th>Polo</th>
+              <th>Status</th>
+              <th>Prazo</th>
+            </tr>
+          </thead>
+          <tbody>
+            {processos.map((p) => (
+              <tr key={p.id}>
+                <td>{p.titulo}</td>
+                <td>{p.numero || "—"}</td>
+                <td>{p.polo}</td>
+                <td>{p.status}</td>
+                <td>{p.prazoProximo ? p.prazoProximo.toLocaleDateString("pt-BR") : "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="mt-2 text-xs text-[var(--muted)]">
+          Integração tribunal eletrônico / PJe: TODO (API externa).
+        </p>
       </section>
 
       <section className="rp-card p-4">

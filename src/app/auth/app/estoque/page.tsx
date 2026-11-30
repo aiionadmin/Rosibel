@@ -4,6 +4,7 @@ import { getSession } from "@/lib/session";
 import { canAccess, canSeeFinance } from "@/lib/rbac";
 import { brl } from "@/lib/format";
 import { createChapaAction, liberarChapaAction, reservarChapaAction } from "./actions";
+import { QrEtiqueta } from "@/components/producao/QrEtiqueta";
 
 export default async function EstoquePage() {
   const session = await getSession();
@@ -58,6 +59,18 @@ export default async function EstoquePage() {
           Cadastrar
         </button>
       </form>
+
+      <section className="rp-card p-4">
+        <h2 className="font-display mb-2 text-xl font-black uppercase">Inventário QR (starter)</h2>
+        <div className="flex flex-wrap gap-3">
+          {chapas.slice(0, 6).map((c) => (
+            <QrEtiqueta key={c.id} value={c.id} label={`${c.numero} · ${c.material.nome}`} />
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-[var(--muted)]">
+          Vitrine pública de chapas no site institucional: TODO.
+        </p>
+      </section>
 
       <section className="rp-card overflow-x-auto p-4">
         <h2 className="font-display mb-2 text-xl font-black uppercase">Chapas</h2>

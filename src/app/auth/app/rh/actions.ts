@@ -42,3 +42,21 @@ export async function baterPontoAction(formData: FormData) {
   });
   revalidatePath("/auth/app/rh");
 }
+
+export async function updateAsoFeriasAction(formData: FormData) {
+  const session = await requireSession();
+  if (!canSeeRh(session.perfil)) throw new Error("FORBIDDEN");
+  const id = String(formData.get("funcionarioId") || "");
+  const aso = String(formData.get("asoValidade") || "");
+  const feriasIni = String(formData.get("feriasIni") || "");
+  const feriasFim = String(formData.get("feriasFim") || "");
+  await prisma.funcionario.updateMany({
+    where: { id, empresaId: session.empresaId },
+    data: {
+      asoValidade: aso ? new Date(aso) : null,
+      feriasIni: feriasIni ? new Date(feriasIni) : null,
+      feriasFim: feriasFim ? new Date(feriasFim) : null,
+    },
+  });
+  revalidatePath("/auth/app/rh");
+}

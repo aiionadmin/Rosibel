@@ -3,7 +3,12 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { canAccess } from "@/lib/rbac";
 import { brl } from "@/lib/format";
-import { baixarPagarAction, baixarReceberAction, pagarComissaoAction } from "./actions";
+import {
+  baixarPagarAction,
+  baixarReceberAction,
+  createCentroCustoAction,
+  pagarComissaoAction,
+} from "./actions";
 
 export default async function FinanceiroPage() {
   const session = await getSession();
@@ -16,7 +21,7 @@ export default async function FinanceiroPage() {
   const mesIni = new Date(now.getFullYear(), now.getMonth(), 1);
   const mesFim = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
 
-  const [receber, pagar, comissoes, regras] = await Promise.all([
+  const [receber, pagar, comissoes, regras, centros] = await Promise.all([
     prisma.tituloReceber.findMany({
       where: { empresaId },
       include: { pedido: true },
@@ -29,6 +34,7 @@ export default async function FinanceiroPage() {
       orderBy: { createdAt: "desc" },
     }),
     prisma.comissaoRegra.findMany({ where: { empresaId, ativo: true } }),
+    prisma.centroCusto.findMany({ where: { empresaId, ativo: true }, orderBy: { codigo: "asc" } }),
   ]);
 
   const recebidoMes = receber
@@ -106,6 +112,43 @@ export default async function FinanceiroPage() {
           </p>
         </section>
       </div>
+
+      <section className="rp-card p-4">
+        <h2 className="font-display mb-2 text-xl font-black uppercase">Centros de custo</h2>
+        <form action={createCentroCustoAction} className="mb-3 grid gap-2 sm:grid-cols-4">
+          <input className="rp-input" name="codigo" placeholder="Código (ex. 3.1)" required />
+          <input className="rp-input" name="nome" placeholder="Nome" required />
+          <select className="rp-input" name="tipo" defaultValue="CUSTO">
+            <option value="RECEITA">Receita</option>
+            <option value="CUSTO">Custo</option>
+            <option value="DESPESA">Despesa</option>
+          </select>
+          <button className="rp-btn rp-btn-primary" type="submit">
+            Incluir
+          </button>
+        </form>
+        <table className="table-erp">
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Nome</th>
+              <th>Tipo</th>
+            </tr>
+          </thead>
+          <tbody>
+            {centros.map((c) => (
+              <tr key={c.id}>
+                <td>{c.codigo}</td>
+                <td>{c.nome}</td>
+                <td>{c.tipo}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="mt-2 text-xs text-[var(--muted)]">
+          Plano de contas completo + export contábil: TODO.
+        </p>
+      </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="rp-card overflow-x-auto p-4">

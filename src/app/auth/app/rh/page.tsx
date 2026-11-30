@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { canAccess, canSeeRh } from "@/lib/rbac";
 import { brl } from "@/lib/format";
-import { baterPontoAction, createFuncionarioAction } from "./actions";
+import { baterPontoAction, createFuncionarioAction, updateAsoFeriasAction } from "./actions";
 
 export default async function RhPage() {
   const session = await getSession();
@@ -78,6 +78,8 @@ export default async function RhPage() {
               <th>Salário</th>
               <th>EPIs</th>
               <th>PIN</th>
+              <th>ASO</th>
+              <th>Férias</th>
             </tr>
           </thead>
           <tbody>
@@ -89,10 +91,38 @@ export default async function RhPage() {
                 <td>{brl(f.salario)}</td>
                 <td>{f.epiEntregas.length}</td>
                 <td>{f.pin ? "••••" : "—"}</td>
+                <td>{f.asoValidade ? f.asoValidade.toLocaleDateString("pt-BR") : "—"}</td>
+                <td>
+                  {f.feriasIni && f.feriasFim
+                    ? `${f.feriasIni.toLocaleDateString("pt-BR")} → ${f.feriasFim.toLocaleDateString("pt-BR")}`
+                    : "—"}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
+      </section>
+
+      <section className="rp-card p-4">
+        <h2 className="font-display mb-2 text-xl font-black uppercase">ASO / férias</h2>
+        <form action={updateAsoFeriasAction} className="grid gap-2 sm:grid-cols-4">
+          <select className="rp-input" name="funcionarioId" required>
+            {funcs.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.nome}
+              </option>
+            ))}
+          </select>
+          <input className="rp-input" name="asoValidade" type="date" title="Validade ASO" />
+          <input className="rp-input" name="feriasIni" type="date" title="Férias início" />
+          <input className="rp-input" name="feriasFim" type="date" title="Férias fim" />
+          <button className="rp-btn rp-btn-primary" type="submit">
+            Salvar
+          </button>
+        </form>
+        <p className="mt-2 text-xs text-[var(--muted)]">
+          Férias coletivas ↔ bloqueio de produção / eSocial / bônus-ônus: TODO.
+        </p>
       </section>
 
       <section className="rp-card overflow-x-auto p-4">

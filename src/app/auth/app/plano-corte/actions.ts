@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/session";
 import { canAccess } from "@/lib/rbac";
 import { packRectangles } from "@/lib/nesting";
+import { LPolygon, packFreeform, rectPolygon } from "@/lib/nfp";
 
 export async function otimizarPlanoAction(formData: FormData) {
   const session = await requireSession();
@@ -80,5 +81,58 @@ export async function aprovarPlanoAction(id: string) {
     where: { id, empresaId: session.empresaId },
     data: { status: "APROVADO" },
   });
+  revalidatePath("/auth/app/plano-corte");
+}
+
+/** Starter NFP / formas livres (L + retângulos) — não é NFP geométrico completo. */
+export async function otimizarNfpAction(formData: FormData) {
+  const session = await requireSession();
+  if (!canAccess(session.perfil, "plano-corte")) throw new Error("FORBIDDEN");
+
+  const sheetW = Number(formData.get("sheetW") || 320);
+  const sheetH = Number(formData.get("sheetH") || 200);
+  const nome = String(formData.get("nome") || "Plano NFP starter");
+
+  const result = packFreeform(
+    [
+      { id: "L1", points: LPolygon(200, 60, 160, 60), label: "Bancada L", rotations: [0, 180] },
+      { id: "L2", points: LPolygon(140, 50, 120, 50), label: "Cantoneira L", rotations: [0, 90, 180, 270] },
+      { id: "R1", points: rectPolygon(90, 45), label: "Soleira" },
+      { id: "R2", points: rectPolygon(70, 35), label: "Tampo" },
+    ],
+    sheetW,
+    sheetH,
+    2,
+    6,
+    [{ x: sheetW - 40, y: sheetH - 40, w: 30, h: 30 }],
+  );
+
+  await prisma.planoCorte.create({
+    data: {
+      empresaId: session.empresaId,
+      nome,
+      status: "RASCUNHO",
+      aproveitamento: result.aproveitamento,
+      dadosJson: JSON.stringify({
+        chapa: { w: sheetW, h: sheetH },
+        algoritmo: "nfp-bottom-left-starter",
+        grainAxis: "none",
+        defects: [{ x: sheetW - 40, y: sheetH - 40, w: 30, h: 30 }],
+        pecas: result.placements.map((p) => ({
+          id: p.id,
+          x: p.bbox.x,
+          y: p.bbox.y,
+          w: p.bbox.w,
+          h: p.bbox.h,
+          rot: p.rotation,
+          label: p.label,
+          polygon: p.points,
+        })),
+        unplaced: result.unplaced.map((u) => u.id),
+        sheets: 1,
+      }),
+    },
+  });
+
   revalidatePath("/auth/app/plano-corte");
 }

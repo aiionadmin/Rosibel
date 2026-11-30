@@ -69,7 +69,9 @@ async function main() {
   await prisma.epiEntrega.deleteMany();
   await prisma.funcionario.deleteMany();
   await prisma.consentimentoLgpd.deleteMany();
+  await prisma.processoJuridico.deleteMany();
   await prisma.monitorTv.deleteMany();
+  await prisma.centroCusto.deleteMany();
   await prisma.contratoGeral.deleteMany();
   await prisma.chapa.deleteMany();
   await prisma.retalho.deleteMany();
@@ -432,8 +434,24 @@ async function main() {
 
   const funcs = await Promise.all(
     [
-      { nome: "José Operador", cargo: "Operador de corte", setor: "Produção", salario: 2800, pin: "1234" },
-      { nome: "Bruno Medidor", cargo: "Medidor / Projetista", setor: "Técnico", salario: 3500, pin: "5678" },
+      {
+        nome: "José Operador",
+        cargo: "Operador de corte",
+        setor: "Produção",
+        salario: 2800,
+        pin: "1234",
+        asoValidade: new Date("2027-03-01"),
+        feriasIni: new Date("2026-12-20"),
+        feriasFim: new Date("2027-01-08"),
+      },
+      {
+        nome: "Bruno Medidor",
+        cargo: "Medidor / Projetista",
+        setor: "Técnico",
+        salario: 3500,
+        pin: "5678",
+        asoValidade: new Date("2027-06-15"),
+      },
       { nome: "Ana Vendedora", cargo: "Vendedora", setor: "Comercial", salario: 2500 },
     ].map((f) =>
       prisma.funcionario.create({
@@ -506,6 +524,27 @@ async function main() {
       segundosPorTela: 10,
       ocultarFinanceiro: true,
       ativo: true,
+    },
+  });
+
+  await prisma.centroCusto.createMany({
+    data: [
+      { empresaId: empresa.id, codigo: "1.1", nome: "Vendas de pedras", tipo: "RECEITA" },
+      { empresaId: empresa.id, codigo: "3.1", nome: "Chapas e insumos", tipo: "CUSTO" },
+      { empresaId: empresa.id, codigo: "4.1", nome: "Folha fábrica", tipo: "DESPESA" },
+    ],
+  });
+
+  await prisma.processoJuridico.create({
+    data: {
+      empresaId: empresa.id,
+      titulo: "Cobrança PED-2026-001 (demo)",
+      numero: "0001234-56.2026.8.13.0024",
+      polo: "AUTOR",
+      contraparte: "Cliente inadimplente demo",
+      valorCausa: 2800,
+      prazoProximo: new Date(Date.now() + 20 * 86400000),
+      status: "ATIVO",
     },
   });
 
