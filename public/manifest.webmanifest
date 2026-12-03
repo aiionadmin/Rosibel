@@ -1,0 +1,23 @@
+{
+  "name": "Rosibel Pedras ERP",
+  "short_name": "Rosibel ERP",
+  "description": "Gestão da marmoraria — comercial, produção e campo",
+  "start_url": "/auth",
+  "display": "standalone",
+  "background_color": "#141a31",
+  "theme_color": "#141a31",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/favicon.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

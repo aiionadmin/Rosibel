@@ -1,0 +1,744 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Empresa {
+  id        String   @id @default(cuid())
+  nome      String
+  cnpj      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  usuarios           Usuario[]
+  contatos           Contato[]
+  etapas             EtapaKanban[]
+  negocios           Negocio[]
+  orcamentos         Orcamento[]
+  pedidos            Pedido[]
+  materiais          Material[]
+  chapas             Chapa[]
+  retalhos           Retalho[]
+  insumos            Insumo[]
+  ordensProducao     OrdemProducao[]
+  titulosReceber     TituloReceber[]
+  titulosPagar       TituloPagar[]
+  funcionarios       Funcionario[]
+  contratosGerais    ContratoGeral[]
+  chamados           Chamado[]
+  projetos           Projeto[]
+  tabelasPreco       TabelaPreco[]
+  fornecedores       Fornecedor[]
+  entregas           Entrega[]
+  auditorias         Auditoria[]
+  motivosPerda       MotivoPerda[]
+  planosCorte        PlanoCorte[]
+  medicoes           Medicao[]
+  comissaoRegras     ComissaoRegra[]
+  comissaoLancamentos ComissaoLancamento[]
+  pontos             PontoRegistro[]
+  consentimentosLgpd ConsentimentoLgpd[]
+  monitoresTv        MonitorTv[]
+  centrosCusto       CentroCusto[]
+  processosJuridicos ProcessoJuridico[]
+}
+
+model Usuario {
+  id           String   @id @default(cuid())
+  empresaId    String
+  nome         String
+  email        String
+  senhaHash    String
+  perfil       String // ADMIN, GERENTE_COMERCIAL, VENDEDOR, PROJETISTA, GERENTE_PRODUCAO, OPERADOR, INSTALADOR, FINANCEIRO, RH, JURIDICO, CLIENTE
+  ativo        Boolean  @default(true)
+  /// TOTP (2FA) — secret base32; só admin habilita no starter
+  totpSecret   String?
+  totpEnabled  Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  deletedAt    DateTime?
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
+
+  negociosResponsavel Negocio[]         @relation("NegocioResponsavel")
+  historicoEtapas     HistoricoEtapa[]
+  orcamentos          Orcamento[]
+  apontamentos        Apontamento[]
+  auditorias          Auditoria[]
+
+  @@unique([empresaId, email])
+  @@index([empresaId])
+}
+
+model Contato {
+  id          String   @id @default(cuid())
+  empresaId   String
+  tipo        String // CLIENTE_FINAL, ARQUITETO, DESIGNER, CONSTRUTORA, MARCENEIRO, CONDOMINIO, FORNECEDOR
+  nome        String
+  documento   String?
+  email       String?
+  telefone    String?
+  cidade      String?
+  endereco    String?
+  observacoes String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  deletedAt   DateTime?
+
+  empresa  Empresa   @relation(fields: [empresaId], references: [id])
+  negocios Negocio[]
+
+  @@index([empresaId])
+  @@index([telefone])
+}
+
+model EtapaKanban {
+  id            String  @id @default(cuid())
+  empresaId     String
+  ordem         Int
+  nome          String
+  codigo        String
+  cor           String  @default("#bda77d")
+  donoPadrao    String?
+  slaHoras      Int?
+  obrigatorios  String? // JSON array of field keys
+  setor         String  @default("COMERCIAL") // COMERCIAL, TECNICO, PRODUCAO, LOGISTICA, POS
+  lateral       Boolean @default(false) // perdido, espera, assistência
+  ativo         Boolean @default(true)
+
+  empresa  Empresa   @relation(fields: [empresaId], references: [id])
+  negocios Negocio[]
+
+  @@unique([empresaId, codigo])
+  @@index([empresaId, ordem])
+}
+
+model MotivoPerda {
+  id        String @id @default(cuid())
+  empresaId String
+  nome      String
+  ativo     Boolean @default(true)
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
+}
+
+model Negocio {
+  id              String    @id @default(cuid())
+  empresaId       String
+  contatoId       String?
+  responsavelId   String?
+  etapaId         String
+  titulo          String
+  tipoPeca        String?
+  material        String?
+  valor           Float     @default(0)
+  origem          String?
+  utmCampaign     String?
+  cidade          String?
+  perfilCliente   String?
+  qualificado     Boolean   @default(false)
+  dataPrometida   DateTime?
+  etiquetas       String? // JSON
+  motivoPerda     String?
+  statusLateral   String? // PERDIDO, ESPERA, ASSISTENCIA
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+  etapaEntradaEm  DateTime  @default(now())
+
+  empresa     Empresa          @relation(fields: [empresaId], references: [id])
+  contato     Contato?         @relation(fields: [contatoId], references: [id])
+  responsavel Usuario?         @relation("NegocioResponsavel", fields: [responsavelId], references: [id])
+  etapa       EtapaKanban      @relation(fields: [etapaId], references: [id])
+  historico   HistoricoEtapa[]
+  atividades  Atividade[]
+  orcamentos  Orcamento[]
+  pedidos     Pedido[]
+  medicoes    Medicao[]
+
+  @@index([empresaId, etapaId])
+  @@index([empresaId, responsavelId])
+}
+
+model Medicao {
+  id           String   @id @default(cuid())
+  empresaId    String
+  negocioId    String
+  agendadaPara DateTime?
+  status       String   @default("AGENDADA") // AGENDADA, EM_CAMPO, CONCLUIDA
+  medidasJson  String? // { pecas: [{nome, comp, larg, obs}] }
+  croquiDataUrl String? // PNG data URL do croqui
+  fotosJson    String? // JSON array of data URLs (demo)
+  checklistJson String? // armarios, hidraulica, acesso...
+  assinaturaCliente String?
+  observacoes  String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
+  negocio Negocio @relation(fields: [negocioId], references: [id])
+
+  @@index([empresaId])
+}
+
+model HistoricoEtapa {
+  id           String   @id @default(cuid())
+  negocioId    String
+  deEtapaId    String?
+  paraEtapaId  String
+  usuarioId    String?
+  observacao   String?
+  createdAt    DateTime @default(now())
+
+  negocio Negocio  @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+  usuario Usuario? @relation(fields: [usuarioId], references: [id])
+
+  @@index([negocioId])
+}
+
+model Atividade {
+  id          String    @id @default(cuid())
+  negocioId   String
+  tipo        String // NOTA, TAREFA, LIGACAO, VISITA, ARQUIVO
+  titulo      String
+  descricao   String?
+  concluida   Boolean   @default(false)
+  vencimento  DateTime?
+  createdAt   DateTime  @default(now())
+
+  negocio Negocio @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+}
+
+model TabelaPreco {
+  id         String  @id @default(cuid())
+  empresaId  String
+  materialId String?
+  nome       String
+  acabamento String
+  espessuraMm Int
+  precoM2    Float
+  precoLinear Float @default(0)
+  tipoCliente String @default("PADRAO")
+  ativo      Boolean @default(true)
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
+}
+
+model Orcamento {
+  id            String   @id @default(cuid())
+  empresaId     String
+  negocioId     String?
+  autorId       String?
+  numero        String
+  versao        Int      @default(1)
+  status        String   @default("RASCUNHO") // RASCUNHO, ENVIADO, ACEITO, RECUSADO, EXPIRADO
+  validadeAte   DateTime?
+  descontoPct   Float    @default(0)
+  frete         Float    @default(0)
+  instalacao    Float    @default(0)
+  subtotal      Float    @default(0)
+  total         Float    @default(0)
+  condicoesPag  String?
+  observacoes   String?
+  tokenPublico  String?  @unique
+  aceitoEm      DateTime?
+  aceitoIp      String?
+  aceitoNome    String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  deletedAt     DateTime?
+
+  empresa  Empresa         @relation(fields: [empresaId], references: [id])
+  negocio  Negocio?        @relation(fields: [negocioId], references: [id])
+  autor    Usuario?        @relation(fields: [autorId], references: [id])
+  pecas    OrcamentoPeca[]
+  pedidos  Pedido[]
+
+  @@unique([empresaId, numero, versao])
+  @@index([empresaId])
+}
+
+model OrcamentoPeca {
+  id            String @id @default(cuid())
+  orcamentoId   String
+  ambiente      String
+  tipoPeca      String
+  material      String
+  acabamento    String
+  comprimentoCm Float
+  larguraCm     Float
+  areaM2        Float
+  linearBordaM  Float  @default(0)
+  linearSaiaM   Float  @default(0)
+  linearFrontaoM Float @default(0)
+  qtdRecortes   Int    @default(0)
+  qtdCubas      Int    @default(0)
+  precoM2       Float
+  precoLinear   Float  @default(0)
+  precoRecorte  Float  @default(0)
+  precoCuba     Float  @default(0)
+  total         Float
+  observacoes   String?
+
+  orcamento Orcamento @relation(fields: [orcamentoId], references: [id], onDelete: Cascade)
+}
+
+model Pedido {
+  id            String    @id @default(cuid())
+  empresaId     String
+  negocioId     String?
+  orcamentoId   String?
+  numero        String
+  status        String    @default("ABERTO")
+  valorTotal    Float     @default(0)
+  sinalPago     Float     @default(0)
+  dataPrometida DateTime?
+  enderecoInst  String?
+  contratoAssinado Boolean @default(false)
+  tokenPortal   String?   @unique
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
+
+  empresa   Empresa         @relation(fields: [empresaId], references: [id])
+  negocio   Negocio?        @relation(fields: [negocioId], references: [id])
+  orcamento Orcamento?      @relation(fields: [orcamentoId], references: [id])
+  itens     PedidoItem[]
+  ops       OrdemProducao[]
+  titulos   TituloReceber[]
+  projetos  Projeto[]
+  entregas  Entrega[]
+  chamados  Chamado[]
+  comissoes ComissaoLancamento[]
+
+  @@unique([empresaId, numero])
+}
+
+model PedidoItem {
+  id            String @id @default(cuid())
+  pedidoId      String
+  descricao     String
+  material      String?
+  areaM2        Float  @default(0)
+  valor         Float  @default(0)
+  comprimentoCm Float?
+  larguraCm     Float?
+
+  pedido Pedido @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+}
+
+model Material {
+  id          String  @id @default(cuid())
+  empresaId   String
+  familia     String
+  nome        String
+  cor         String?
+  origem      String?
+  ativo       Boolean @default(true)
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
+  chapas  Chapa[]
+  retalhos Retalho[]
+}
+
+model Chapa {
+  id           String  @id @default(cuid())
+  empresaId    String
+  materialId   String
+  lote         String?
+  numero       String
+  larguraCm    Float
+  comprimentoCm Float
+  espessuraMm  Int
+  acabamento   String
+  custo        Float   @default(0)
+  status       String  @default("DISPONIVEL") // DISPONIVEL, RESERVADA, EM_PRODUCAO, CONSUMIDA, VENDIDA
+  localizacao  String?
+  defeitos     String?
+  pedidoId     String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  deletedAt    DateTime?
+
+  empresa  Empresa  @relation(fields: [empresaId], references: [id])
+  material Material @relation(fields: [materialId], references: [id])
+
+  @@index([empresaId, status])
+}
+
+model Retalho {
+  id            String  @id @default(cuid())
+  empresaId     String
+  materialId    String
+  larguraCm     Float
+  comprimentoCm Float
+  espessuraMm   Int
+  status        String  @default("DISPONIVEL")
+  origemChapaId String?
+  createdAt     DateTime @default(now())
+
+  empresa  Empresa  @relation(fields: [empresaId], references: [id])
+  material Material @relation(fields: [materialId], references: [id])
+}
+
+model Insumo {
+  id          String @id @default(cuid())
+  empresaId   String
+  nome        String
+  unidade     String @default("UN")
+  estoque     Float  @default(0)
+  minimo      Float  @default(0)
+  custoUnit   Float  @default(0)
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
+}
+
+model Fornecedor {
+  id        String @id @default(cuid())
+  empresaId String
+  nome      String
+  documento String?
+  telefone  String?
+  email     String?
+  prazoDias Int    @default(7)
+  ativo     Boolean @default(true)
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
+}
+
+model OrdemProducao {
+  id        String   @id @default(cuid())
+  empresaId String
+  pedidoId  String
+  numero    String
+  status    String   @default("ABERTA") // ABERTA, EM_ANDAMENTO, CONCLUIDA, CANCELADA
+  prioridade Int     @default(50)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  empresa Empresa   @relation(fields: [empresaId], references: [id])
+  pedido  Pedido    @relation(fields: [pedidoId], references: [id])
+  pecas   OpPeca[]
+
+  @@unique([empresaId, numero])
+}
+
+model OpPeca {
+  id          String @id @default(cuid())
+  opId        String
+  descricao   String
+  material    String?
+  comprimentoCm Float @default(0)
+  larguraCm   Float @default(0)
+  etapaAtual  String @default("SEPARACAO")
+  status      String @default("PENDENTE") // PENDENTE, EM_ANDAMENTO, CONCLUIDA, PROBLEMA
+  temBorda    Boolean @default(true)
+  temFuros    Boolean @default(false)
+  tem45       Boolean @default(false)
+  temMontagem Boolean @default(false)
+
+  op           OrdemProducao @relation(fields: [opId], references: [id], onDelete: Cascade)
+  apontamentos Apontamento[]
+}
+
+model Apontamento {
+  id          String    @id @default(cuid())
+  opPecaId    String
+  usuarioId   String?
+  etapa       String
+  acao        String // INICIAR, PAUSAR, FEITO, PROBLEMA
+  motivo      String?
+  startedAt   DateTime  @default(now())
+  finishedAt  DateTime?
+
+  peca    OpPeca   @relation(fields: [opPecaId], references: [id], onDelete: Cascade)
+  usuario Usuario? @relation(fields: [usuarioId], references: [id])
+}
+
+model PlanoCorte {
+  id          String @id @default(cuid())
+  empresaId   String
+  nome        String
+  status      String @default("RASCUNHO") // RASCUNHO, APROVADO, EM_CORTE, CONCLUIDO
+  aproveitamento Float @default(0)
+  dadosJson   String? // layout pieces
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
+}
+
+model Projeto {
+  id        String   @id @default(cuid())
+  empresaId String
+  pedidoId  String?
+  nome      String
+  versao    Int      @default(1)
+  status    String   @default("RASCUNHO") // RASCUNHO, CONFERENCIA, APROVADO, ARQUIVADO
+  aprovadoEm DateTime?
+  aprovadoIp String?
+  aprovadoNome String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  empresa Empresa         @relation(fields: [empresaId], references: [id])
+  pedido  Pedido?         @relation(fields: [pedidoId], references: [id])
+  arquivos ProjetoArquivo[]
+}
+
+model ComissaoRegra {
+  id          String  @id @default(cuid())
+  empresaId   String
+  nome        String
+  base        String  @default("RECEBIMENTO") // VENDA, RECEBIMENTO
+  percentual  Float
+  tipo        String  @default("VENDEDOR") // VENDEDOR, ARQUITETO, RETALHO
+  ativo       Boolean @default(true)
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
+}
+
+model ComissaoLancamento {
+  id          String   @id @default(cuid())
+  empresaId   String
+  pedidoId    String?
+  beneficiario String
+  tipo        String
+  baseValor   Float
+  percentual  Float
+  valor       Float
+  status      String   @default("ABERTO") // ABERTO, PAGO
+  createdAt   DateTime @default(now())
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
+  pedido  Pedido? @relation(fields: [pedidoId], references: [id])
+}
+
+model ProjetoArquivo {
+  id        String   @id @default(cuid())
+  projetoId String
+  nome      String
+  tipo      String // DXF, PDF, IMG, GLB, OBJ, OUTRO
+  caminho   String
+  tamanho   Int      @default(0)
+  createdAt DateTime @default(now())
+
+  projeto Projeto @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+}
+
+model TituloReceber {
+  id          String    @id @default(cuid())
+  empresaId   String
+  pedidoId    String?
+  descricao   String
+  valor       Float
+  vencimento  DateTime
+  status      String    @default("ABERTO") // ABERTO, PAGO, VENCIDO, CANCELADO
+  pagoEm      DateTime?
+  formaPagto  String?
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
+  pedido  Pedido? @relation(fields: [pedidoId], references: [id])
+}
+
+model TituloPagar {
+  id          String    @id @default(cuid())
+  empresaId   String
+  descricao   String
+  valor       Float
+  vencimento  DateTime
+  status      String    @default("ABERTO")
+  pagoEm      DateTime?
+  categoria   String?
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
+}
+
+model Funcionario {
+  id          String    @id @default(cuid())
+  empresaId   String
+  nome        String
+  cargo       String
+  setor       String
+  salario     Float     @default(0)
+  admissao    DateTime?
+  documento   String?
+  telefone    String?
+  ativo       Boolean   @default(true)
+  pin         String? // 4 digitos produção
+  asoValidade DateTime?
+  feriasIni   DateTime?
+  feriasFim   DateTime?
+  /// Bônus/ônus acumulado (R$) — starter RH
+  bonusOnus   Float     @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  empresa     Empresa         @relation(fields: [empresaId], references: [id])
+  epiEntregas EpiEntrega[]
+  pontos      PontoRegistro[]
+}
+
+model PontoRegistro {
+  id            String   @id @default(cuid())
+  empresaId     String
+  funcionarioId String
+  tipo          String // ENTRADA, SAIDA, INTERVALO_INICIO, INTERVALO_FIM
+  registradoEm  DateTime @default(now())
+  origem        String   @default("APP") // APP, RELOGIO_IMPORT
+  observacao    String?
+
+  empresa     Empresa     @relation(fields: [empresaId], references: [id])
+  funcionario Funcionario @relation(fields: [funcionarioId], references: [id], onDelete: Cascade)
+
+  @@index([empresaId, registradoEm])
+}
+
+model ConsentimentoLgpd {
+  id          String   @id @default(cuid())
+  empresaId   String
+  titularNome String
+  titularDoc  String?
+  finalidade  String
+  baseLegal   String   @default("CONSENTIMENTO")
+  status      String   @default("ATIVO") // ATIVO, REVOGADO, EXCLUSAO_SOLICITADA, EXCLUIDO
+  coletadoEm  DateTime @default(now())
+  revogadoEm  DateTime?
+  observacoes String?
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
+
+  @@index([empresaId])
+}
+
+model MonitorTv {
+  id          String   @id @default(cuid())
+  empresaId   String
+  nome        String
+  token       String   @unique
+  telasJson   String   // ["operacao","producao","metas",...]
+  segundosPorTela Int  @default(12)
+  ocultarFinanceiro Boolean @default(true)
+  ativo       Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
+}
+
+model EpiEntrega {
+  id            String   @id @default(cuid())
+  funcionarioId String
+  item          String
+  entregueEm    DateTime @default(now())
+  validadeAte   DateTime?
+  assinado      Boolean  @default(false)
+
+  funcionario Funcionario @relation(fields: [funcionarioId], references: [id], onDelete: Cascade)
+}
+
+model ContratoGeral {
+  id          String    @id @default(cuid())
+  empresaId   String
+  tipo        String // VENDA, FORNECEDOR, PRESTADOR, TRABALHO, LOCACAO, SERVICOS, MAQUINA_VENDAS
+  titulo      String
+  partes      String?
+  vigenciaIni DateTime?
+  vigenciaFim DateTime?
+  valor       Float?
+  status      String    @default("ATIVO")
+  observacoes String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
+}
+
+model Entrega {
+  id          String    @id @default(cuid())
+  empresaId   String
+  pedidoId    String
+  dataAgendada DateTime?
+  valorFrete  Float     @default(0)
+  freteiro    String?
+  status      String    @default("AGENDADA") // AGENDADA, A_CAMINHO, ENTREGUE, OCORRENCIA
+  fotosJson   String?
+  aceiteAssinado Boolean @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
+  pedido  Pedido  @relation(fields: [pedidoId], references: [id])
+}
+
+model Chamado {
+  id          String   @id @default(cuid())
+  empresaId   String
+  pedidoId    String?
+  titulo      String
+  classificacao String @default("GARANTIA") // GARANTIA, CORTESIA, SERVICO_PAGO
+  status      String   @default("ABERTO")
+  descricao   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
+  pedido  Pedido? @relation(fields: [pedidoId], references: [id])
+}
+
+model Auditoria {
+  id        String   @id @default(cuid())
+  empresaId String
+  usuarioId String?
+  acao      String
+  entidade  String
+  entidadeId String?
+  detalhe   String?
+  createdAt DateTime @default(now())
+
+  empresa Empresa  @relation(fields: [empresaId], references: [id])
+  usuario Usuario? @relation(fields: [usuarioId], references: [id])
+
+  @@index([empresaId, createdAt])
+}
+
+/// Plano de contas / centros de custo — starter (export contábil completo TODO)
+model CentroCusto {
+  id        String   @id @default(cuid())
+  empresaId String
+  codigo    String
+  nome      String
+  tipo      String   @default("CUSTO") // RECEITA, CUSTO, DESPESA
+  ativo     Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
+
+  @@unique([empresaId, codigo])
+  @@index([empresaId])
+}
+
+/// Pasta processual — starter in-app (sem tribunal eletrônico)
+model ProcessoJuridico {
+  id          String    @id @default(cuid())
+  empresaId   String
+  numero      String?
+  titulo      String
+  polo        String    @default("AUTOR") // AUTOR, REU, TERCEIRO
+  status      String    @default("ATIVO") // ATIVO, SUSPENSO, ENCERRADO
+  contraparte String?
+  valorCausa  Float?
+  prazoProximo DateTime?
+  observacoes String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
+
+  @@index([empresaId])
+}
